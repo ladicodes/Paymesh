@@ -87,7 +87,7 @@ export function Settle() {
           <div className="settle-models">
             {devnet.models.map((entry) => (
               <button key={entry.id} aria-pressed={entry.id === model.id} onClick={() => change(() => setModel(entry))}>
-                <Brand name={brandOf(entry.alias)!} size={24} /> {entry.alias}
+                <Brand name={brandOf(entry.alias)!} size={20} /> {entry.alias}
               </button>
             ))}
           </div>
