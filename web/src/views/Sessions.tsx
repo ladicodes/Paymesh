@@ -6,12 +6,13 @@ import { ActivityList } from "../components/Activity";
 import { Brand, brandOf } from "../components/Brand";
 import { when } from "../components/ChatHistory";
 import { Icon } from "../components/icons";
+import { ModelPicker } from "../components/ModelPicker";
 import { RowsSkeleton } from "../components/Skeleton";
 import { Water } from "../components/Water";
 import { Choice, EmptyScene, Modal, PageHeader, useRunner } from "../components/ui";
 import { deployment, explorerTx, modelAlias } from "../config";
 import { type AppData, isActive } from "../context";
-import { formatUnits, NO_EXPIRY, parseAmount, ratePerMillion, shortAddress, timeLeft } from "../format";
+import { formatUnits, NO_EXPIRY, parseAmount, shortAddress, timeLeft } from "../format";
 import { useActivityFeed, useSessionUsage, useSignedData } from "../hooks";
 import { closeSession, listRelayerSessions, rememberedKey, type RelayerSession, sessionRequestsSigned } from "../relayer";
 import { useSessionLog } from "../session-log";
@@ -40,8 +41,8 @@ export function NewSessionModal({ app, initialCap = "5", onClose }: { app: AppDa
   const { busy, run } = useRunner(notify);
   const [cap, setCap] = useState(initialCap);
   const [duration, setDuration] = useState<number>(3_600);
-  const [picked, setPicked] = useState<number[] | null>(null);
-  const chosen = picked ? models.map((model) => model.id).filter((id) => picked.includes(id)) : models.slice(0, MAX_MODELS).map((model) => model.id);
+  const [picked, setPicked] = useState<number[]>([]);
+  const chosen = models.map((model) => model.id).filter((id) => picked.includes(id));
   const available = vault.balance - vault.reserved;
 
   async function open() {
@@ -66,7 +67,7 @@ export function NewSessionModal({ app, initialCap = "5", onClose }: { app: AppDa
   }
 
   return (
-    <Modal title="New session" onClose={onClose}>
+    <Modal title="New session" onClose={onClose} roomy>
       <div className="field">
         <div className="field-label">
           <span>Spending cap</span>
@@ -89,40 +90,18 @@ export function NewSessionModal({ app, initialCap = "5", onClose }: { app: AppDa
       </div>
       <div className="field">
         <div className="field-label">
-          <span>Models{models.length > MAX_MODELS ? `, ${chosen.length} of up to ${MAX_MODELS}` : ""}</span>
+          <span>Models{models.length > MAX_MODELS ? (chosen.length ? `, ${chosen.length} of up to ${MAX_MODELS}` : `, up to ${MAX_MODELS}`) : ""}</span>
           <span className="muted small">per million tokens, input / output</span>
         </div>
-        <div className="model-grid">
-          {models.map((model) => {
-            const on = chosen.includes(model.id);
-            return (
-              <button
-                key={model.id}
-                type="button"
-                className={on ? "model-card active" : "model-card"}
-                aria-pressed={on}
-                disabled={!on && chosen.length >= MAX_MODELS}
-                onClick={() => setPicked(on ? chosen.filter((id) => id !== model.id) : [...chosen, model.id])}
-              >
-                <span className="model-check">{on ? <Icon name="check" size={13} /> : null}</span>
-                <strong>
-                  {brandOf(model.alias) ? <Brand name={brandOf(model.alias)!} size={18} /> : null} {model.alias}
-                </strong>
-                <span className="muted small">
-                  {ratePerMillion(model.promptRate, mint.decimals)} / {ratePerMillion(model.completionRate, mint.decimals)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <ModelPicker models={models} chosen={chosen} max={MAX_MODELS} decimals={mint.decimals} onChange={setPicked} />
         {models.length > MAX_MODELS && chosen.length >= MAX_MODELS ? <p className="hint">A session holds {MAX_MODELS} models. Take one out to add another.</p> : null}
         {models.length === 0 ? <p className="hint">No model is answering right now. This list updates by itself.</p> : null}
       </div>
       <p className="hint">
         The cap is locked for this session only. Whatever it does not spend comes back to your vault when it settles.
       </p>
-      <button className="primary block" disabled={busy !== null || !vault.exists || models.length === 0} onClick={open}>
-        {busy ? "Confirm in your wallet…" : `Lock ${cap || "0"} ${mint.label} and open`}
+      <button className="primary block" disabled={busy !== null || !vault.exists || chosen.length === 0} onClick={open}>
+        {busy ? "Confirm in your wallet…" : chosen.length === 0 && models.length > 0 ? "Pick a model to continue" : `Lock ${cap || "0"} ${mint.label} and open`}
       </button>
     </Modal>
   );

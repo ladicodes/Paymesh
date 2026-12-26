@@ -7,6 +7,38 @@ export type PickerOption<T extends string> = { value: T; label: string; hint?: s
 const GAP = 8;
 const EDGE = 10;
 
+/** Puts an open list under its button, or above it when there is more room there. */
+export function placeList(button: HTMLElement, menu: HTMLElement, minWidth = 0) {
+  const from = button.getBoundingClientRect();
+  menu.style.minWidth = `${Math.min(Math.max(from.width, minWidth), innerWidth - EDGE * 2)}px`;
+  const below = innerHeight - from.bottom - GAP - EDGE;
+  const above = from.top - GAP - EDGE;
+  const up = below < menu.scrollHeight && above > below;
+  menu.style.maxHeight = `${Math.max(120, up ? above : below)}px`;
+  menu.style.left = `${Math.max(EDGE, Math.min(from.left, innerWidth - menu.offsetWidth - EDGE))}px`;
+  menu.style.top = up ? "auto" : `${from.bottom + GAP}px`;
+  menu.style.bottom = up ? `${innerHeight - from.top + GAP}px` : "auto";
+}
+
+/** Keys for an open list: arrows, Home and End move, Escape and Tab close. */
+export function listKeys(event: KeyboardEvent, button: HTMLElement, list: HTMLElement) {
+  if (event.key === "Tab") return list.hidePopover();
+  if (event.key === "Escape") {
+    // Only the list closes, not a dialog around it.
+    event.stopPropagation();
+    event.preventDefault();
+    list.hidePopover();
+    button.focus();
+    return;
+  }
+  const items = [...list.querySelectorAll<HTMLButtonElement>("[role=option]:not(:disabled)")];
+  const at = items.indexOf(document.activeElement as HTMLButtonElement);
+  const to = { ArrowDown: Math.min(at + 1, items.length - 1), ArrowUp: Math.max(at - 1, 0), Home: 0, End: items.length - 1 }[event.key];
+  if (to === undefined) return;
+  event.preventDefault();
+  items[to]?.focus();
+}
+
 /** A dropdown in the app's own style. Its list sits in the top layer, so no panel or dialog can clip it. */
 export function Picker<T extends string>({ label, options, value, onChange, disabled, className = "", minWidth = 0 }: {
   label: string;
@@ -23,38 +55,7 @@ export function Picker<T extends string>({ label, options, value, onChange, disa
   const [open, setOpen] = useState(false);
   const current = options.find((option) => option.value === value) ?? options[0];
 
-  function place() {
-    const menu = list.current!;
-    const from = button.current!.getBoundingClientRect();
-    menu.style.minWidth = `${Math.min(Math.max(from.width, minWidth), innerWidth - EDGE * 2)}px`;
-    const below = innerHeight - from.bottom - GAP - EDGE;
-    const above = from.top - GAP - EDGE;
-    const up = below < menu.scrollHeight && above > below;
-    menu.style.maxHeight = `${Math.max(120, up ? above : below)}px`;
-    menu.style.left = `${Math.max(EDGE, Math.min(from.left, innerWidth - menu.offsetWidth - EDGE))}px`;
-    menu.style.top = up ? "auto" : `${from.bottom + GAP}px`;
-    menu.style.bottom = up ? `${innerHeight - from.top + GAP}px` : "auto";
-  }
-
   const close = () => list.current?.hidePopover();
-
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Tab") return close();
-    if (event.key === "Escape") {
-      // Only the list closes, not a dialog around it.
-      event.stopPropagation();
-      event.preventDefault();
-      close();
-      button.current?.focus();
-      return;
-    }
-    const items = [...list.current!.querySelectorAll<HTMLButtonElement>("[role=option]")];
-    const at = items.indexOf(document.activeElement as HTMLButtonElement);
-    const to = { ArrowDown: Math.min(at + 1, items.length - 1), ArrowUp: Math.max(at - 1, 0), Home: 0, End: items.length - 1 }[event.key];
-    if (to === undefined) return;
-    event.preventDefault();
-    items[to]?.focus();
-  }
 
   return (
     <>
@@ -84,12 +85,12 @@ export function Picker<T extends string>({ label, options, value, onChange, disa
         role="listbox"
         aria-label={label}
         className="picker-list"
-        onKeyDown={onKeyDown}
+        onKeyDown={(event) => listKeys(event, button.current!, list.current!)}
         onToggle={(event) => {
           const shown = event.newState === "open";
           setOpen(shown);
           if (!shown) return;
-          place();
+          placeList(button.current!, list.current!, minWidth);
           list.current?.querySelector<HTMLButtonElement>("[aria-selected=true]")?.focus();
         }}
       >

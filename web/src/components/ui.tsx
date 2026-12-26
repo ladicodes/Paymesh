@@ -61,7 +61,7 @@ export function EmptyScene({ title, text, holdsKey, children }: { title: string;
 }
 
 /** The panel never scrolls itself, only its body: a scrollbar on the panel would square off its round corners. */
-export function Modal({ title, onClose, children, footer, wide = false }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+export function Modal({ title, onClose, children, footer, wide = false, roomy = false }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; wide?: boolean; roomy?: boolean }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -69,7 +69,7 @@ export function Modal({ title, onClose, children, footer, wide = false }: { titl
   }, [onClose]);
   return (
     <div className="backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className={wide ? "modal wide" : "modal"} role="dialog" aria-modal aria-label={title}>
+      <div className={wide ? "modal wide" : roomy ? "modal roomy" : "modal"} role="dialog" aria-modal aria-label={title}>
         <header className="modal-head">
           <h2>{title}</h2>
           <button className="icon-button" onClick={onClose} aria-label="Close">
