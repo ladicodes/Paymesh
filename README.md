@@ -121,6 +121,7 @@ Tokens sit in the vault PDA's associated token account. Both SPL Token and Token
 | `deposit` | user | moves tokens into the vault |
 | `withdraw` | user | moves out at most `balance - total_reserved` |
 | `open_session` | user | reserves a cap for one relayer, a set of models, and a duration of 60 s to 7 days, or no expiry (duration 0) |
+| `top_up_session` | user | raises the cap of an open session from the vault's unreserved balance; its relayer, models and end date stay the same |
 | `end_session` | user | brings expiry forward to 24 hours from now, so a session with no expiry can be reclaimed if its relayer disappears |
 | `settle_session_usage` | the session's relayer | prices raw token counts per model, pays the provider, releases the rest, closes the session |
 | `reclaim_expired_session` | user | after expiry, releases an unsettled reservation and closes the session |
@@ -172,8 +173,8 @@ instruction to toggle the pause flag.
 ![Program, relayer, and CLI tests passing](assets/tests-passing.png)
 
 ```sh
-anchor build --arch v3 && cargo test   # program: 196 LiteSVM tests
-pnpm typecheck && pnpm test            # relayer: 165 tests, CLI: 27 tests
+anchor build --arch v3 && cargo test   # program: 205 LiteSVM tests
+pnpm typecheck && pnpm test            # relayer: 166 tests, CLI: 27 tests
 ```
 
 CI runs both on every pull request.

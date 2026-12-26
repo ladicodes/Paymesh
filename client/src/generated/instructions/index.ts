@@ -14,5 +14,6 @@ export * from "./openSession";
 export * from "./reclaimExpiredSession";
 export * from "./registerModel";
 export * from "./settleSessionUsage";
+export * from "./topUpSession";
 export * from "./updateModelPrice";
 export * from "./withdraw";

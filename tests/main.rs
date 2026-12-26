@@ -11,6 +11,7 @@ mod register_model;
 mod settle_session_usage;
 mod smoke;
 mod state_layout;
+mod top_up_session;
 mod update_model_price;
 mod vault_fixture;
 mod vault_invariants;

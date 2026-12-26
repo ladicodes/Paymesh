@@ -56,6 +56,7 @@ import {
   getReclaimExpiredSessionInstruction,
   getRegisterModelInstructionAsync,
   getSettleSessionUsageInstructionAsync,
+  getTopUpSessionInstructionAsync,
   getUpdateModelPriceInstructionAsync,
   getWithdrawInstructionAsync,
   parseDepositInstruction,
@@ -66,6 +67,7 @@ import {
   parseReclaimExpiredSessionInstruction,
   parseRegisterModelInstruction,
   parseSettleSessionUsageInstruction,
+  parseTopUpSessionInstruction,
   parseUpdateModelPriceInstruction,
   parseWithdrawInstruction,
   type DepositAsyncInput,
@@ -81,11 +83,13 @@ import {
   type ParsedReclaimExpiredSessionInstruction,
   type ParsedRegisterModelInstruction,
   type ParsedSettleSessionUsageInstruction,
+  type ParsedTopUpSessionInstruction,
   type ParsedUpdateModelPriceInstruction,
   type ParsedWithdrawInstruction,
   type ReclaimExpiredSessionInput,
   type RegisterModelAsyncInput,
   type SettleSessionUsageAsyncInput,
+  type TopUpSessionAsyncInput,
   type UpdateModelPriceAsyncInput,
   type WithdrawAsyncInput,
 } from "../instructions";
@@ -168,6 +172,7 @@ export enum PaymeshEvent {
   SessionEnding,
   SessionOpened,
   SessionReclaimed,
+  SessionToppedUp,
   UsageSettled,
   VaultInitialized,
   Withdrawn,
@@ -258,6 +263,17 @@ export function identifyPaymeshEvent(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([3, 83, 18, 81, 116, 179, 58, 150]),
+      ),
+      0,
+    )
+  ) {
+    return PaymeshEvent.SessionToppedUp;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([34, 78, 6, 42, 206, 77, 112, 167]),
       ),
       0,
@@ -301,6 +317,7 @@ export enum PaymeshInstruction {
   ReclaimExpiredSession,
   RegisterModel,
   SettleSessionUsage,
+  TopUpSession,
   UpdateModelPrice,
   Withdraw,
 }
@@ -401,6 +418,17 @@ export function identifyPaymeshInstruction(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([38, 46, 22, 233, 201, 167, 226, 28]),
+      ),
+      0,
+    )
+  ) {
+    return PaymeshInstruction.TopUpSession;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
         new Uint8Array([85, 176, 204, 187, 37, 186, 155, 112]),
       ),
       0,
@@ -452,6 +480,9 @@ export type ParsedPaymeshInstruction<
   | ({
       instructionType: PaymeshInstruction.SettleSessionUsage;
     } & ParsedSettleSessionUsageInstruction<TProgram>)
+  | ({
+      instructionType: PaymeshInstruction.TopUpSession;
+    } & ParsedTopUpSessionInstruction<TProgram>)
   | ({
       instructionType: PaymeshInstruction.UpdateModelPrice;
     } & ParsedUpdateModelPriceInstruction<TProgram>)
@@ -518,6 +549,13 @@ export function parsePaymeshInstruction<TProgram extends string>(
       return {
         instructionType: PaymeshInstruction.SettleSessionUsage,
         ...parseSettleSessionUsageInstruction(instruction),
+      };
+    }
+    case PaymeshInstruction.TopUpSession: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: PaymeshInstruction.TopUpSession,
+        ...parseTopUpSessionInstruction(instruction),
       };
     }
     case PaymeshInstruction.UpdateModelPrice: {
@@ -592,6 +630,10 @@ export type PaymeshPluginInstructions = {
   settleSessionUsage: (
     input: SettleSessionUsageAsyncInput,
   ) => ReturnType<typeof getSettleSessionUsageInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  topUpSession: (
+    input: TopUpSessionAsyncInput,
+  ) => ReturnType<typeof getTopUpSessionInstructionAsync> &
     SelfPlanAndSendFunctions;
   updateModelPrice: (
     input: UpdateModelPriceAsyncInput,
@@ -668,6 +710,11 @@ export function paymeshProgram() {
             addSelfPlanAndSendFunctions(
               client,
               getSettleSessionUsageInstructionAsync(input),
+            ),
+          topUpSession: (input) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getTopUpSessionInstructionAsync(input),
             ),
           updateModelPrice: (input) =>
             addSelfPlanAndSendFunctions(

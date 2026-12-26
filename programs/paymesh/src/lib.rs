@@ -31,6 +31,10 @@ pub mod paymesh {
         )
     }
 
+    pub fn top_up_session(ctx: Context<TopUpSession>, amount: u64) -> Result<()> {
+        instructions::top_up_session::handle_top_up_session(ctx, amount)
+    }
+
     pub fn end_session(ctx: Context<EndSession>) -> Result<()> {
         instructions::end_session::handle_end_session(ctx)
     }

@@ -6,6 +6,7 @@ pub mod open_session;
 pub mod reclaim_expired_session;
 pub mod register_model;
 pub mod settle_session_usage;
+pub mod top_up_session;
 pub mod update_model_price;
 pub mod withdraw;
 
@@ -17,5 +18,6 @@ pub use open_session::*;
 pub use reclaim_expired_session::*;
 pub use register_model::*;
 pub use settle_session_usage::*;
+pub use top_up_session::*;
 pub use update_model_price::*;
 pub use withdraw::*;

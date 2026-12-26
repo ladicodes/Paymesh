@@ -14,6 +14,8 @@ export type Deployment = {
   models: { id: number; alias: string; promptRate: number; completionRate: number }[];
   /** The deployed program accepts sessions with no expiry. */
   noExpiry: boolean;
+  /** It can raise the cap of an open session. */
+  topUp: boolean;
 };
 
 const RPC_URLS: Record<Cluster, string> = {
@@ -37,5 +39,6 @@ export function loadDeployment(cluster: Cluster): Deployment {
     relayerUrl: typeof raw.relayerUrl === "string" ? raw.relayerUrl : null,
     models: raw.models,
     noExpiry: raw.noExpiry === true,
+    topUp: raw.topUp === true,
   };
 }

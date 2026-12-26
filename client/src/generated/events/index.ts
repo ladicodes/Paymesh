@@ -13,6 +13,7 @@ export * from "./modelRegistered";
 export * from "./sessionEnding";
 export * from "./sessionOpened";
 export * from "./sessionReclaimed";
+export * from "./sessionToppedUp";
 export * from "./usageSettled";
 export * from "./vaultInitialized";
 export * from "./withdrawn";

@@ -193,6 +193,29 @@ export function registerSessionCommands(program: Command) {
     });
 
   session
+    .command("top-up")
+    .description("raise the cap of an open session from your vault; its keys keep working")
+    .argument("<id>", "session id to top up")
+    .argument("<amount>", "how much to add to the cap, e.g. 5")
+    .option(...mintOption)
+    .action(async (id: string, input: string, { mint: mintName }: { mint: string }) => {
+      if (!/^\d+$/.test(id)) throw new Error(`"${id}" is not a session id`);
+      const { ctx, mint, vault, state } = await setup(program, mintName);
+      if (!ctx.deployment.topUp) throw new Error(`the program on ${ctx.deployment.cluster} does not support top-ups yet`);
+      const amount = parseAmount(input, mint.decimals);
+      const available = state.balance - state.totalReserved;
+      if (amount > available) {
+        throw new Error(`only ${show(available, mint)} is available to add. Deposit more with \`br vault deposit\`.`);
+      }
+      const [key] = await findSessionPda({ vault, sessionId: BigInt(id) });
+      const before = await fetchMaybeSession(ctx.client.rpc, key);
+      if (!before.exists) throw new Error(`no open session with id ${id} on this vault`);
+      if (before.data.expiresAt <= nowSecs()) throw new Error(`session ${id} has expired. Run \`br session reclaim\`, then open a new one.`);
+      await ctx.client.paymesh.instructions.topUpSession({ user: ctx.client.payer, vault, session: key, amount }).sendTransaction();
+      console.log(`#${id} can now spend ${show(before.data.reservedAmount + amount, mint)}`);
+    });
+
+  session
     .command("status")
     .description("list open sessions on your vault")
     .option(...mintOption)
