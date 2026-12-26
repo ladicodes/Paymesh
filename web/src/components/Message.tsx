@@ -168,7 +168,7 @@ export function Message({ message, typing, last, editing, setEditing, cost, acti
   const at = message.version ?? 0;
   return (
     <div className="message assistant">
-      <span className="avatar">{brand ? <Brand name={brand} size={20} /> : <Icon name="spark" />}</span>
+      <span className="avatar">{brand ? <Brand name={brand} size={20} /> : <Icon name="chat" />}</span>
       <div className="bubble">
         <Pictures ids={message.pictures} />
         {message.content || typing ? <div className="bubble-text">{message.content ? <Markdown text={message.content} onCode={busy ? undefined : actions.onCode} /> : <span className="typing" />}</div> : null}

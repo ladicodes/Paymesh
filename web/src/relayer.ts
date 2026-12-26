@@ -211,6 +211,6 @@ export async function sessionCurrent(apiKey: string): Promise<CurrentSession> {
 }
 
 /** A session's request log through its API key; works after settlement too. */
-export async function sessionRequests(apiKey: string, limit = 50): Promise<{ data: ActivityEntry[] }> {
-  return parse(await fetch(`${relayerUrl}/v1/session/requests?limit=${limit}`, { headers: { Authorization: `Bearer ${apiKey}` } }));
+export async function sessionRequests(apiKey: string, limit = 50, before?: number): Promise<{ data: ActivityEntry[] }> {
+  return parse(await fetch(`${relayerUrl}/v1/session/requests?limit=${limit}${before === undefined ? "" : `&before=${before}`}`, { headers: { Authorization: `Bearer ${apiKey}` } }));
 }

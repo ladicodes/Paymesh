@@ -16,15 +16,10 @@ export function useLandingMotion(root: RefObject<HTMLDivElement | null>) {
         gsap
           .timeline()
           .from(".l-nav-in", { y: -30, autoAlpha: 0, clearProps: "all" })
-          .from(".news", { y: 20, autoAlpha: 0 }, "-=0.45")
           .from(".hero h1 .line > span", { yPercent: 115, duration: 0.95, stagger: 0.1, ease: "power4.out" }, "-=0.5")
           .from(".hero-copy > p, .hero .ctas > *", { y: 24, autoAlpha: 0, stagger: 0.08, clearProps: "all" }, "-=0.6")
           .from(".stage", { y: 90, autoAlpha: 0, duration: 0.9, clearProps: "all" }, "-=0.6")
-          .from(".stage .phone", { y: 170, duration: 1, stagger: 0.09, clearProps: "transform" }, "-=0.75")
-          .from(".stage-tag", { scale: 0.6, autoAlpha: 0, stagger: 0.12, ease: "back.out(1.9)", clearProps: "all" }, "-=0.45");
-
-        gsap.to(".spark", { scale: 0.45, rotation: 90, transformOrigin: "50% 50%", duration: 1.5, ease: "sine.inOut", repeat: -1, yoyo: true, stagger: 0.4 });
-        gsap.to(".rates-track", { xPercent: -50, duration: 38, ease: "none", repeat: -1 });
+          .from(".stage .phone", { y: 170, duration: 1, stagger: 0.09, clearProps: "transform" }, "-=0.75");
 
         const landPlane = flyPlane(root.current!.querySelector<HTMLElement>(".hero")!);
 
@@ -48,9 +43,6 @@ export function useLandingMotion(root: RefObject<HTMLDivElement | null>) {
         for (const proof of all(".proof")) {
           gsap.fromTo(proof.querySelector(".phone"), { y: 170 }, { y: -30, ease: "none", scrollTrigger: follow(proof) });
         }
-        gsap.to(".extras .icon", { y: -6, duration: 0.3, ease: "power2.out", stagger: { each: 0.18, repeat: 1, yoyo: true }, repeat: -1, repeatDelay: 2 });
-        // A nod runs through the tool logos, over and over
-        gsap.timeline({ repeat: -1, repeatDelay: 1.6 }).to(".tools .tool > span", { y: -7, duration: 0.28, ease: "power2.out", stagger: { each: 0.12, repeat: 1, yoyo: true } });
         // Tools circle the vault and never reach it
         for (const arm of all(".arm")) {
           const at = Number(arm.dataset.at);
@@ -71,9 +63,9 @@ export function useLandingMotion(root: RefObject<HTMLDivElement | null>) {
 
       // Hero objects exist only on wide screens
       media.add(`${MOTION_OK} and (min-width: 1200px)`, () => {
-        const art = gsap.utils.toArray<HTMLElement>(".art:not(.a2)", root.current);
-        gsap.from(art, { scale: 0, autoAlpha: 0, duration: 0.8, delay: 0.5, stagger: 0.07, ease: "back.out(1.8)" });
+        const art = gsap.utils.toArray<HTMLElement>(".art:not(.a2, .key-front)", root.current);
         art.forEach((item, index) => {
+          gsap.from(item, { scale: 0, autoAlpha: 0, duration: 0.8, delay: 0.5 + index * 0.07, ease: "back.out(1.8)" });
           gsap.to(item, { y: index % 2 ? 14 : -14, duration: 2.6 + (index % 3) * 0.6, ease: "sine.inOut", repeat: -1, yoyo: true });
         });
         const hero = root.current!.querySelector<HTMLElement>(".hero")!;
@@ -84,7 +76,21 @@ export function useLandingMotion(root: RefObject<HTMLDivElement | null>) {
           y((event.clientY / window.innerHeight - 0.5) * -18);
         };
         hero.addEventListener("pointermove", follow);
-        return () => hero.removeEventListener("pointermove", follow);
+        // The key turns once, as in a lock
+        const key = hero.querySelector<HTMLElement>(".a6")!;
+        const turn = gsap.timeline({ paused: true }).fromTo(
+          hero.querySelectorAll(".a6 .key-body, .key-front .key-body"),
+          { scaleY: 1, svgOrigin: "68 70" },
+          { keyframes: { scaleY: [1, -1, 1] }, svgOrigin: "68 70", duration: 0.8, ease: "power1.inOut" },
+        );
+        const turnKey = () => void (turn.isActive() || turn.restart());
+        key.addEventListener("pointerenter", turnKey);
+        key.addEventListener("focus", turnKey);
+        return () => {
+          hero.removeEventListener("pointermove", follow);
+          key.removeEventListener("pointerenter", turnKey);
+          key.removeEventListener("focus", turnKey);
+        };
       });
 
       return () => media.revert();

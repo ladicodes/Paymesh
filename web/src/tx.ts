@@ -7,6 +7,7 @@ import {
   getInitializeVaultInstructionAsync,
   getOpenSessionInstructionAsync,
   getReclaimExpiredSessionInstruction,
+  getTopUpSessionInstructionAsync,
   getWithdrawInstructionAsync,
   withModelAccounts,
 } from "@paymesh/client";
@@ -82,6 +83,11 @@ export async function openSession(
     modelIds: options.modelIds,
   });
   return identity.send([await withModelAccounts(instruction, options.modelIds)]);
+}
+
+/** Raises an open session's cap from the vault's free money. Its keys keep working. */
+export async function topUpSession(identity: Identity, vault: VaultView, session: Address, amount: bigint): Promise<string> {
+  return identity.send([await getTopUpSessionInstructionAsync({ user: identity.signer, vault: vault.key, session, amount })]);
 }
 
 /** Starts the 24-hour notice after which `reclaim` works, for when the relayer is not there to settle. */

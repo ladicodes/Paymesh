@@ -6,9 +6,13 @@ import type { AppData } from "./context";
 import { type ActivityEntry, type CurrentSession, forgetKeyIfDead, rememberedKey, sessionCurrent, sessionRequests } from "./relayer";
 
 const POLL_MS = 4_000;
+const SPENT = "paymesh:spent";
+
+/** Says that a reply was just paid for, so budgets on the page are read again at once. */
+export const announceSpending = () => void window.dispatchEvent(new Event(SPENT));
 
 /** Polls the relayer with the session's key from this browser; no wallet signature needed. */
-export function useSessionUsage(session: SessionView | null, enabled = true) {
+export function useSessionUsage(session: SessionView | null, enabled = true, every = POLL_MS) {
   const key = session ? rememberedKey(session.address) : null;
   const [usage, setUsage] = useState<CurrentSession | null>(null);
   useEffect(() => {
@@ -20,12 +24,14 @@ export function useSessionUsage(session: SessionView | null, enabled = true) {
         .then((value) => !stopped && setUsage(value))
         .catch((error) => forgetKeyIfDead(session.address, error));
     void load();
-    const timer = setInterval(load, POLL_MS);
+    const timer = setInterval(load, every);
+    window.addEventListener(SPENT, load);
     return () => {
       stopped = true;
       clearInterval(timer);
+      window.removeEventListener(SPENT, load);
     };
-  }, [key, enabled]);
+  }, [key, enabled, every]);
   return { key, usage };
 }
 

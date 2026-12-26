@@ -142,34 +142,76 @@ export function Coin({ glyph, tone, className = "" }: { glyph: string; tone: key
   );
 }
 
-export function BudgetCard({ className = "" }: { className?: string }) {
+const KEY = "M113 54H270q12 0 18 8l6 8-6 8q-6 8-18 8h-2v22q0 7-7 7h-9q-7 0-7-7V86h-9v13q0 7-7 7h-9q-7 0-7-7V86H113A48 48 0 1 1 113 54ZM68 44a26 26 0 1 0 0 52a26 26 0 1 0 0-52Z";
+
+function KeyShape() {
+  return (
+    <g className="key-body">
+      <path d={KEY} fill="#ffc93d" fillRule="evenodd" />
+      <path d="M126 66H262" stroke="#fff" strokeWidth="6" opacity=".75" />
+      <path d="M32 62c4-14 13-22 25-26" stroke="#fff" strokeWidth="7" />
+    </g>
+  );
+}
+
+/** The far side of the key's ring, laid over the plane as it flies through. The cut runs through the hole's middle. */
+export function KeyRim() {
   const clip = useId();
   return (
-    <svg viewBox="0 0 300 190" className={className} aria-hidden>
-      <defs>
-        <clipPath id={clip}>
-          <rect x="3" y="3" width="294" height="184" rx="20" />
-        </clipPath>
-      </defs>
+    <svg viewBox="0 0 300 226" aria-hidden fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+      <clipPath id={clip}>
+        <path d="M-78-66 214 206 487-86 195-358Z" />
+      </clipPath>
       <g clipPath={`url(#${clip})`}>
-        <rect width="300" height="190" fill="#2f54eb" />
-        <path d="M120 0c60 20 50 90 110 110 30 10 50 8 70 2V50C250 60 230 20 200 0Z" fill="#8fd0ff" stroke={INK} strokeWidth="4" />
+        <KeyShape />
       </g>
-      <rect x="3" y="3" width="294" height="184" rx="20" fill="none" stroke={INK} strokeWidth="5" />
-      <rect x="28" y="50" width="48" height="38" rx="8" fill="#ffc93d" stroke={INK} strokeWidth="4" />
-      <path d="M28 69h16M60 69h16M52 50v38" stroke={INK} strokeWidth="3" />
-      <text x="28" y="136" fontSize="15" fontWeight="500" fill="#dce5ff">
-        Session cap
-      </text>
-      <text x="28" y="163" fontSize="26" fontWeight="600" fill="#fff">
-        $20.00
-      </text>
-      <g fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round">
-        <path d="M246 34c6 8 6 18 0 26M257 28c9 12 9 26 0 38M268 22c12 16 12 34 0 50" />
-      </g>
-      <circle cx="257" cy="146" r="20" fill="#ffc93d" stroke={INK} strokeWidth="4" />
-      <circle cx="257" cy="146" r="11" fill="none" stroke={INK} strokeWidth="3" />
     </svg>
+  );
+}
+
+/** An API key with its cap tied to it. */
+export function CappedKey({ cap = "$20.00", className = "" }: { cap?: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 300 226" className={className} aria-hidden fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
+      <KeyShape />
+      <circle className="keyhole" cx="68" cy="70" r="26" stroke="none" />
+      <g className="key-tag">
+      <path d="M66 126H190q14 0 14 14v66q0 14-14 14H66q-6 0-10-4L36 196q-5-5-5-11v-24q0-6 5-11l20-20q4-4 10-4Z" fill="#fff" />
+      <circle cx="58" cy="173" r="8" fill="#2f54eb" stroke={INK} strokeWidth="4" />
+      <path d="M58 165c-14-20-12-49 10-69" stroke={INK} strokeWidth="9" />
+      <path d="M58 171c-15-24-12-55 10-76" stroke="#fff" strokeWidth="3.5" />
+      <g stroke="none">
+        <text x="82" y="161" fontSize="17" fontWeight="500" fill="#55607f">
+          Session cap
+        </text>
+        <text x="82" y="195" fontSize={cap.length > 7 ? 205 / cap.length : 31} fontWeight="600" fill={INK}>
+          {cap}
+        </text>
+      </g>
+      </g>
+    </svg>
+  );
+}
+
+/** Where the string goes through the ring, which the tag swings from. */
+export const TAG_PIN = "68 95";
+
+/** A new key falling into place, its tag swinging until it settles. */
+export function DroppedKey({ cap }: { cap: string }) {
+  const root = useRef<HTMLSpanElement>(null);
+  useGSAP(
+    () => {
+      gsap.matchMedia().add(MOTION_OK, () => {
+        gsap.from(root.current, { y: -190, rotation: -14, autoAlpha: 0, duration: 0.65, delay: 0.15, ease: "bounce.out" });
+        gsap.fromTo(".key-tag", { rotation: 34, svgOrigin: TAG_PIN }, { rotation: 0, svgOrigin: TAG_PIN, duration: 1.7, delay: 0.4, ease: "elastic.out(1.1, 0.28)" });
+      });
+    },
+    { scope: root },
+  );
+  return (
+    <span className="dropped-key" ref={root} aria-hidden>
+      <CappedKey cap={cap} />
+    </span>
   );
 }
 
@@ -177,16 +219,8 @@ export function Plane({ className = "" }: { className?: string }) {
   return (
     <svg viewBox="0 0 130 64" className={className} aria-hidden stroke={INK} strokeWidth="3" strokeLinejoin="round">
       <path d="M4 6 126 14 40 34Z" fill="#fff" />
-      <path d="M126 14 40 34l-6 24 16-13Z" fill="#8fd0ff" />
-      <path d="M126 14 50 45l16 15Z" fill="#d7ebff" />
-    </svg>
-  );
-}
-
-export function Spark({ color = "#fff", className = "" }: { color?: string; className?: string }) {
-  return (
-    <svg viewBox="0 0 20 20" className={className} aria-hidden>
-      <path d="M10 0c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10Z" fill={color} />
+      <path d="M126 14 40 34l-6 24 16-13Z" fill="#8fb4ff" />
+      <path d="M126 14 50 45l16 15Z" fill="#dce5ff" />
     </svg>
   );
 }

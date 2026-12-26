@@ -6,6 +6,8 @@ import { listSessions, loadMint, type MintInfo, readVault, type SessionView, typ
 import { Connect } from "./components/Connect";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { Icon, type IconName, Logo } from "./components/icons";
+import { LowBudget } from "./components/LowBudget";
+import { MoneyMove } from "./components/MoneyMove";
 import { PageSkeleton } from "./components/Skeleton";
 import { Toasts, useToasts } from "./components/ui";
 import { cluster, deployment, klyroAppId, relayerUrl } from "./config";
@@ -13,6 +15,7 @@ import { type AppData, isActive, type View } from "./context";
 import { errorMessage, isBusy, syncChainClock } from "./format";
 import { demoIdentity, forgetDemoKey, forgetKlyro, type Identity, storedDemoKey, storedKlyro, walletClient, walletIdentity } from "./identity";
 import { health, type Health } from "./relayer";
+import { type Moment, momentBetween, type Snapshot } from "./moment";
 import { noteSessions } from "./session-log";
 import { gsap, MOTION_OK, useGSAP } from "./motion";
 import "./app.css";
@@ -20,7 +23,7 @@ import { Activity } from "./views/Activity";
 import { Keys } from "./views/Keys";
 import { Overview } from "./views/Overview";
 import { Playground } from "./views/Playground";
-import { NewSessionModal, Sessions } from "./views/Sessions";
+import { NewSessionModal, Sessions, TopUpModal } from "./views/Sessions";
 import { You } from "./views/You";
 
 const REFRESH_MS = 12_000;
@@ -75,6 +78,9 @@ export function App() {
   const [vault, setVault] = useState<VaultView | null>(null);
   const [sessions, setSessions] = useState<SessionView[]>([]);
   const [opening, setOpening] = useState(false);
+  const [toppingUp, setToppingUp] = useState<SessionView | null>(null);
+  const [moment, setMoment] = useState<Moment | null>(null);
+  const lastLook = useRef<Snapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [failures, setFailures] = useState(0);
 
@@ -121,6 +127,7 @@ export function App() {
     };
   }, [mintChoice]);
 
+  const clearMoment = useCallback(() => setMoment(null), []);
   const latest = useRef(0);
   const listed = useRef({ mark: "", at: 0 });
   /** False when Solana's server turned us away. The last known numbers stay on screen. */
@@ -143,6 +150,16 @@ export function App() {
       if (list) {
         setSessions(list);
         noteSessions(identity.address, list);
+        const now = { key: view.key, balance: view.balance, reserved: view.reserved, sessions: list };
+        const moved = lastLook.current && momentBetween(lastLook.current, now);
+        lastLook.current = now;
+        if (moved) setMoment(moved);
+        if (moved?.dry) {
+          const [names, was, its] = moved.sessions.length === 1 ? [`Session #${moved.sessions[0]}`, "its cap", "its key has"] : [`${moved.sessions.length} sessions`, "their caps", "their keys have"];
+          notify({ kind: "info", text: `${names} used up ${was}, so ${its} stopped. Open a new session to keep going.` });
+        }
+      } else if (lastLook.current) {
+        lastLook.current = { ...lastLook.current, balance: view.balance };
       }
       setVault(view);
       setLoadError(null);
@@ -157,11 +174,12 @@ export function App() {
       setFailures((count) => count + 1);
       return false;
     }
-  }, [identity, mint]);
+  }, [identity, mint, notify]);
   const refresh = useCallback(async () => void (await load()), [load]);
 
   useEffect(() => {
     listed.current = { mark: "", at: 0 };
+    lastLook.current = null;
     let timer = 0;
     let missed = 0;
     let stopped = false;
@@ -208,7 +226,7 @@ export function App() {
       gsap.matchMedia().add(MOTION_OK, () => {
         // Whatever the page holds rises into place. clearProps matters: a leftover transform would trap fixed sheets.
         gsap.from(gsap.utils.toArray<HTMLElement>(ENTER, stage.current), { y: 22, autoAlpha: 0, duration: 0.5, stagger: { amount: 0.3 }, clearProps: "all" });
-        const face = stage.current?.querySelector(".vault-face, .me-face, .scene-face");
+        const face = stage.current?.querySelector(".vault-face");
         if (face) gsap.from(face, { y: 60, duration: 0.8, delay: 0.35, ease: "back.out(1.7)", clearProps: "all" });
       });
     },
@@ -289,6 +307,7 @@ export function App() {
             {loadError}
           </div>
         ) : null}
+        {app ? <LowBudget app={app} onTopUp={setToppingUp} onOpen={() => setOpening(true)} /> : null}
         {!app ? (
           loadError ? null : (
             <PageSkeleton view={view} />
@@ -307,7 +326,9 @@ export function App() {
           <Overview app={app} />
         )}
         {app && opening ? <NewSessionModal app={app} onClose={() => setOpening(false)} /> : null}
+        {app && toppingUp ? <TopUpModal app={app} session={toppingUp} onClose={() => setToppingUp(null)} /> : null}
       </main>
+      {app && moment ? <MoneyMove key={`${moment.kind}.${moment.sessions}.${moment.free}`} moment={moment} mint={app.mint} onDone={clearMoment} /> : null}
       {failures > 1 ? (
         <p className="busy-note" role="status">
           <span className="spinner" /> {vault ? "Solana is busy. Showing your last balance and trying again." : "Solana is busy. Still trying."}

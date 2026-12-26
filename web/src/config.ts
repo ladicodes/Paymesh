@@ -14,6 +14,8 @@ export type Deployment = {
   models: ModelInfo[];
   /** The deployed program accepts sessions with no end date. Off until it is upgraded. */
   noExpiry: boolean;
+  /** It can raise the cap of an open session. Off until it is upgraded. */
+  topUp: boolean;
 };
 
 // Deployment records live in ../deployments; localnet.json is written by the seed script.
@@ -37,6 +39,7 @@ function loadDeployment(): Deployment | null {
     relayerUrl: raw.relayerUrl ?? null,
     models: raw.models,
     noExpiry: raw.noExpiry === true,
+    topUp: raw.topUp === true,
   };
 }
 

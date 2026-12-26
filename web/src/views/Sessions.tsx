@@ -8,15 +8,18 @@ import { when } from "../components/ChatHistory";
 import { Icon } from "../components/icons";
 import { ModelPicker } from "../components/ModelPicker";
 import { RowsSkeleton } from "../components/Skeleton";
+import { Tick } from "../components/Tick";
 import { Water } from "../components/Water";
 import { Choice, EmptyScene, Modal, PageHeader, useRunner } from "../components/ui";
 import { deployment, explorerTx, modelAlias } from "../config";
+import { CappedKey } from "../landing/Art";
+import { modelSets, reach } from "../model-sets";
 import { type AppData, isActive } from "../context";
 import { formatUnits, NO_EXPIRY, parseAmount, shortAddress, timeLeft } from "../format";
 import { useActivityFeed, useSessionUsage, useSignedData } from "../hooks";
 import { closeSession, listRelayerSessions, rememberedKey, type RelayerSession, sessionRequestsSigned } from "../relayer";
 import { useSessionLog } from "../session-log";
-import { endSession, openSession, reclaim } from "../tx";
+import { endSession, openSession, reclaim, topUpSession } from "../tx";
 import { NewKeyModal } from "./Keys";
 
 const DURATIONS = [
@@ -44,6 +47,13 @@ export function NewSessionModal({ app, initialCap = "5", onClose }: { app: AppDa
   const [picked, setPicked] = useState<number[]>([]);
   const chosen = models.map((model) => model.id).filter((id) => picked.includes(id));
   const available = vault.balance - vault.reserved;
+  const sets = modelSets(models, MAX_MODELS, app.can);
+  let goesFar: ReturnType<typeof reach> = [];
+  try {
+    goesFar = reach(parseAmount(cap, mint.decimals), models.filter((model) => chosen.includes(model.id)));
+  } catch {
+    // Still typing; there is nothing to estimate yet.
+  }
 
   async function open() {
     if (!relayer) return notify({ kind: "error", text: "The relayer is offline, so there is no relayer to bind the session to." });
@@ -93,15 +103,81 @@ export function NewSessionModal({ app, initialCap = "5", onClose }: { app: AppDa
           <span>Models{models.length > MAX_MODELS ? (chosen.length ? `, ${chosen.length} of up to ${MAX_MODELS}` : `, up to ${MAX_MODELS}`) : ""}</span>
           <span className="muted small">per million tokens, input / output</span>
         </div>
+        <div className="presets" role="group" aria-label="Ready-made picks">
+          {sets.map((set) => (
+            <button key={set.name} type="button" aria-pressed={set.ids.length === chosen.length && set.ids.every((id) => chosen.includes(id))} onClick={() => setPicked(set.ids)}>
+              {set.name}
+            </button>
+          ))}
+        </div>
         <ModelPicker models={models} chosen={chosen} max={MAX_MODELS} decimals={mint.decimals} onChange={setPicked} />
         {models.length > MAX_MODELS && chosen.length >= MAX_MODELS ? <p className="hint">A session holds {MAX_MODELS} models. Take one out to add another.</p> : null}
         {models.length === 0 ? <p className="hint">No model is answering right now. This list updates by itself.</p> : null}
       </div>
+      {goesFar.length > 0 ? (
+        <p className="estimate" aria-live="polite">
+          <b>
+            {cap} {mint.label} is about {goesFar.map(({ alias, tokens }) => `${tokens} tokens on ${alias}`).join(", or ")}.
+          </b>{" "}
+          Assumes your tool reads four tokens for each one it writes.
+        </p>
+      ) : null}
       <p className="hint">
         The cap is locked for this session only. Whatever it does not spend comes back to your vault when it settles.
       </p>
       <button className="primary block" disabled={busy !== null || !vault.exists || chosen.length === 0} onClick={open}>
         {busy ? "Confirm in your wallet…" : chosen.length === 0 && models.length > 0 ? "Pick a model to continue" : `Lock ${cap || "0"} ${mint.label} and open`}
+      </button>
+    </Modal>
+  );
+}
+
+export function TopUpModal({ app, session, onClose }: { app: AppData; session: SessionView; onClose: () => void }) {
+  const { identity, mint, vault, notify, refresh } = app;
+  const { busy, run } = useRunner(notify);
+  const [amount, setAmount] = useState("5");
+  const free = vault.balance - vault.reserved;
+  const cap = session.data.reservedAmount;
+  const units = (value: bigint) => `${formatUnits(value, mint.decimals)} ${mint.label}`;
+  let value = 0n;
+  let problem: string | null = null;
+  if (amount) {
+    try {
+      value = parseAmount(amount, mint.decimals);
+      if (value > free) problem = `Your vault has ${units(free)} free. Enter that or less.`;
+    } catch (error) {
+      problem = `${(error as Error).message}.`;
+    }
+  }
+
+  async function submit() {
+    const signature = await run(
+      "top-up",
+      () => topUpSession(identity, vault, session.address, value),
+      (sig) => ({ kind: "ok", text: `Session #${session.data.sessionId} can now spend ${units(cap + value)}. Its keys keep working.`, signature: sig }),
+    );
+    await refresh();
+    if (signature) onClose();
+  }
+
+  return (
+    <Modal title={`Top up session #${session.data.sessionId}`} onClose={onClose}>
+      <div className="field">
+        <div className="field-label">
+          <span>Add to the cap</span>
+          <span className="muted small">{units(free)} available</span>
+        </div>
+        <div className={problem ? "big-input wrong" : "big-input"}>
+          <input autoFocus inputMode="decimal" aria-label="Add to the cap" aria-invalid={problem !== null} aria-describedby="top-up-hint" value={amount} onChange={(event) => setAmount(event.target.value)} />
+          <span>{mint.label}</span>
+        </div>
+        <Choice options={CAPS.map((option) => ({ value: option, label: option }))} value={amount} onChange={setAmount} />
+        <p id="top-up-hint" className={problem ? "hint wrong-text" : "hint"} aria-live="polite">
+          {problem ?? `The cap goes from ${units(cap)} to ${units(cap + value)}. The key, models and end date stay the same.`}
+        </p>
+      </div>
+      <button className="primary block" disabled={busy !== null || value === 0n || problem !== null} onClick={submit}>
+        {busy ? "Confirm in your wallet…" : `Add ${amount || "0"} ${mint.label}`}
       </button>
     </Modal>
   );
@@ -213,21 +289,31 @@ function SessionCard({ session, app, onKey }: { session: SessionView; app: AppDa
   const [showing, setShowing] = useState(false);
   const cap = Number(session.data.reservedAmount);
   const left = Math.max(0, cap - (usage?.pending ?? 0));
+  /** The relayer ends a session at 95% of its cap, so there is nothing more to spend here. */
+  const dry = active && usage !== null && left <= cap * 0.05;
+  const [adding, setAdding] = useState(false);
 
   return (
-    <article className={active ? "tank" : "tank expired"}>
-      <Water level={active && cap > 0 ? left / cap : 0} />
+    <article className={active ? (dry ? "tank dry" : "tank") : "tank expired"}>
+      <Water level={active && !dry && cap > 0 ? left / cap : 0} />
+      {dry ? (
+        <span className="tank-key" aria-hidden>
+          <CappedKey cap={`$${formatUnits(BigInt(cap), mint.decimals, 2)}`} />
+        </span>
+      ) : null}
       <header>
         <h2>Session #{String(session.data.sessionId)}</h2>
         <span className={active ? "status live" : "status warn"}>{active ? timeLeft(session.data.expiresAt) : "Expired"}</span>
       </header>
       <p className="tank-amount">
-        {formatUnits(BigInt(usage ? left : cap), mint.decimals, 2)}
+        <Tick value={usage ? left : cap} format={(units) => formatUnits(BigInt(units), mint.decimals, 2)} />
         <small>{usage ? `left of ${formatUnits(BigInt(cap), mint.decimals, 2)} ${mint.label}` : `${mint.label} cap`}</small>
       </p>
       <p className="tank-note">
         {!active
           ? "Time ran out. Take the locked money back."
+          : dry
+            ? "The cap is used up, so its key has stopped."
           : usage
             ? `${formatUnits(BigInt(usage.pending), mint.decimals)} used in ${usage.requests.toLocaleString()} ${usage.requests === 1 ? "request" : "requests"}`
             : key
@@ -246,6 +332,7 @@ function SessionCard({ session, app, onKey }: { session: SessionView; app: AppDa
       </ul>
 
       {showing ? <SessionModal app={app} session={session} title={`Session #${String(session.data.sessionId)}`} onClose={() => setShowing(false)} /> : null}
+      {adding ? <TopUpModal app={app} session={session} onClose={() => setAdding(false)} /> : null}
       <footer>
         {!active ? (
           <button
@@ -276,6 +363,7 @@ function SessionCard({ session, app, onKey }: { session: SessionView; app: AppDa
             <Icon name="key" /> Create key
           </button>
         )}
+        {active && deployment?.topUp ? <button onClick={() => setAdding(true)}>Top up</button> : null}
         <button onClick={() => setShowing(true)}>History</button>
         {active && !app.relayer && session.data.expiresAt === NO_EXPIRY ? (
           <button

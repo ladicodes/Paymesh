@@ -7,8 +7,8 @@ const FPS = 20;
 /** Beyond this many pixels the extra sharpness is not visible, only slow. */
 const MAX_PIXELS = 900_000;
 const HILLS = {
-  light: { lit: [92, 160, 255], shade: [14, 58, 190], haze: [104, 172, 255], thread: "255 255 255" },
-  dark: { lit: [40, 88, 214], shade: [7, 20, 78], haze: [26, 66, 176], thread: "150 184 255" },
+  light: { lit: [82, 116, 246], shade: [32, 62, 196], haze: [58, 94, 238], thread: "255 255 255" },
+  dark: { lit: [40, 72, 178], shade: [13, 28, 90], haze: [24, 48, 134], thread: "150 184 255" },
 } as const;
 const INK = "#0b1230";
 

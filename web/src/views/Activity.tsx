@@ -1,17 +1,19 @@
 import { type CSSProperties, useMemo, useRef, useState } from "react";
 
 import type { SessionView } from "../chain";
-import { ActivityList } from "../components/Activity";
+import { ActivityList, toolName } from "../components/Activity";
 import { Brand, type BrandName, brandOf } from "../components/Brand";
 import { Icon } from "../components/icons";
 import { RowsSkeleton } from "../components/Skeleton";
-import { Meter, PageHeader } from "../components/ui";
+import { Choice, Meter, PageHeader, useRunner } from "../components/ui";
 import type { AppData } from "../context";
+import { download } from "../download";
+import { requestsBetween, toCsv } from "../export";
 import { formatUnits, NO_EXPIRY } from "../format";
 import { type FeedEntry, useActivityFeed, useSignedData } from "../hooks";
-import { Purl } from "../landing/Art";
 import { gsap, MOTION_OK, useGSAP } from "../motion";
 import { listRelayerSessions } from "../relayer";
+import { useSessionLog } from "../session-log";
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -30,6 +32,9 @@ export function Activity({ app }: { app: AppData }) {
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [picked, setPicked] = useState<Date | null>(null);
   const calendar = useRef<HTMLDivElement>(null);
+  const [split, setSplit] = useState<"tool" | "model">("tool");
+  const log = useSessionLog(app);
+  const { busy, run } = useRunner(app.notify);
 
   // Open sessions count request by request; settled ones count once, on the day they settled.
   const ending = useMemo(() => sessions.filter((session) => session.data.expiresAt !== NO_EXPIRY), [sessions]);
@@ -86,7 +91,6 @@ export function Activity({ app }: { app: AppData }) {
       gsap.matchMedia().add(MOTION_OK, () => {
         gsap.from(".date", { autoAlpha: 0, duration: 0.3, stagger: { grid: "auto", amount: 0.3, from: "start" }, clearProps: "all" });
         gsap.from(".date-fill", { scaleY: 0, transformOrigin: "50% 100%", duration: 0.9, delay: 0.25, stagger: 0.03, clearProps: "transform" });
-        gsap.from(".date-face", { y: 26, autoAlpha: 0, duration: 0.6, delay: 0.5, ease: "back.out(2)", clearProps: "all" });
       });
     },
     { scope: calendar, dependencies: [month.getTime(), total > 0], revertOnUpdate: true },
@@ -104,15 +108,36 @@ export function Activity({ app }: { app: AppData }) {
         }),
         EMPTY,
       );
-  const byModel = new Map<string, number>();
-  for (const entry of focus.entries) byModel.set(entry.model, (byModel.get(entry.model) ?? 0) + entry.charge);
-  const models = [...byModel].sort((a, b) => b[1] - a[1]);
+  const shares = new Map<string, number>();
+  for (const entry of focus.entries) {
+    const name = split === "tool" ? toolName(entry.client) : entry.model;
+    shares.set(name, (shares.get(name) ?? 0) + entry.charge);
+  }
+  const spenders = [...shares].sort((a, b) => b[1] - a[1]);
   const newest = [...focus.entries].sort((a, b) => b.created_at - a.created_at);
   const monthName = month.toLocaleDateString("en-US", { month: "long" });
 
+  async function save() {
+    const rows = await run("export", () => requestsBetween(log, month, addMonths(month, 1)));
+    if (!rows) return;
+    if (rows.length === 0) return app.notify({ kind: "info", text: `No requests in ${monthName} from keys in this browser.` });
+    const stamp = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
+    // The mark at the start tells Excel that the file is UTF-8.
+    download(`paymesh-${stamp}.csv`, `\uFEFF${toCsv(rows, mint, toolName)}`, "text/csv;charset=utf-8");
+    app.notify({ kind: "ok", text: `Saved ${rows.length.toLocaleString()} ${rows.length === 1 ? "request" : "requests"} from ${monthName}.` });
+  }
+
   return (
     <div className="log">
-      <PageHeader title="Activity" subtitle="What your tools spent, day by day, and when each session ends." />
+      <PageHeader
+        title="Activity"
+        subtitle="What your tools spent, day by day, and when each session ends."
+        actions={
+          <button disabled={busy !== null} onClick={save}>
+            <Icon name="download" /> {busy ? "Preparing…" : `Download ${monthName} as CSV`}
+          </button>
+        }
+      />
 
       <section className="month">
         <div className="month-head">
@@ -189,7 +214,6 @@ export function Activity({ app }: { app: AppData }) {
                 onClick={() => setPicked(chosen ? null : date)}
               >
                 {day.spent ? <span className="date-fill" style={{ "--level": `${22 + (day.spent / peak) * 78}%` } as CSSProperties} /> : null}
-                {isToday ? <Purl mood="happy" className="date-face" /> : null}
                 <span className="date-number">{date.getDate()}</span>
                 {names ? (
                   <span className="date-end">
@@ -234,13 +258,22 @@ export function Activity({ app }: { app: AppData }) {
           {money(focus.spent, 4)} <small>{mint.label}</small>
         </p>
 
-        {models.length > 0 ? (
+        {spenders.length > 0 ? (
+          <>
+          <Choice
+            options={[
+              { value: "tool", label: "By tool" },
+              { value: "model", label: "By model" },
+            ]}
+            value={split}
+            onChange={setSplit}
+          />
           <ul className="day-models">
-            {models.map(([model, charge]) => {
+            {spenders.map(([model, charge]) => {
               const brand = brandOf(model);
               return (
                 <li key={model}>
-                  <span className="day-logo">{brand ? <Brand name={brand} size={20} /> : <Icon name="chat" />}</span>
+                  <span className="day-logo">{brand ? <Brand name={brand} size={20} /> : <Icon name={model === toolName("playground") || split === "model" ? "chat" : "code"} />}</span>
                   <div>
                     <p>
                       <strong>{model}</strong> <span>{money(charge, 4)}</span>
@@ -251,6 +284,7 @@ export function Activity({ app }: { app: AppData }) {
               );
             })}
           </ul>
+          </>
         ) : null}
         {focus.settled > 0 ? (
           <p className="day-line">
@@ -290,7 +324,6 @@ export function Activity({ app }: { app: AppData }) {
           </div>
         ) : (
           <div className="quiet-state">
-            <Purl mood="happy" className="quiet-face" />
             <strong>No requests {picked ? "this day" : "this month"}</strong>
             <p className="muted small">Requests made with keys from this browser fill the calendar as they happen.</p>
             <button className="primary small" onClick={() => go(sessions.length > 0 ? "playground" : "sessions")}>

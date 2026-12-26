@@ -14,6 +14,10 @@ export function ModelPicker({ models, chosen, max, decimals, onChange }: { model
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = models.filter((model) => words.every((word) => `${model.alias} ${brandOf(model.alias) ?? ""}`.toLowerCase().includes(word)));
   const picked = models.filter((model) => chosen.includes(model.id));
   const brands = [...new Set(picked.map((model) => brandOf(model.alias)))].filter((brand): brand is BrandName => brand !== null);
   const full = chosen.length >= max;
@@ -49,20 +53,30 @@ export function ModelPicker({ models, chosen, max, decimals, onChange }: { model
         ref={list}
         id={id}
         popover="auto"
-        role="listbox"
-        aria-label="Models"
-        aria-multiselectable
         className="picker-list model-list"
-        onKeyDown={(event) => listKeys(event, button.current!, list.current!)}
+        onKeyDown={(event) => {
+          // In the search box, Home and End belong to the text.
+          if (event.target === search.current && (event.key === "Home" || event.key === "End")) return;
+          listKeys(event, button.current!, list.current!);
+        }}
         onToggle={(event) => {
           const shown = event.newState === "open";
           setOpen(shown);
+          setQuery("");
           if (!shown) return;
           placeList(button.current!, list.current!);
-          list.current?.querySelector<HTMLButtonElement>("[role=option]:not(:disabled)")?.focus();
+          // On a phone this would bring up the keyboard and hide the list.
+          if (window.matchMedia("(hover: hover)").matches) search.current?.focus();
+          else list.current?.querySelector<HTMLButtonElement>("[role=option]:not(:disabled)")?.focus();
         }}
       >
-        {models.map((model) => {
+        <label className="model-search">
+          <Icon name="search" size={17} />
+          <input ref={search} type="search" placeholder="Search models" aria-label="Search models" autoComplete="off" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </label>
+        {found.length === 0 ? <p className="hint model-none">No model matches “{query}”.</p> : null}
+        <div role="listbox" aria-label="Models" aria-multiselectable className="model-options">
+        {found.map((model) => {
           const on = chosen.includes(model.id);
           const brand = brandOf(model.alias);
           return (
@@ -78,6 +92,7 @@ export function ModelPicker({ models, chosen, max, decimals, onChange }: { model
             </button>
           );
         })}
+        </div>
       </div>
       {picked.length > 0 ? (
         <ul className="picked-models" aria-label="Picked models">

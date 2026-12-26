@@ -5,7 +5,7 @@ import { Brand, brandOf } from "../components/Brand";
 import { Icon, type IconName, Logo } from "../components/icons";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { gsap, MOTION_OK, useGSAP } from "../motion";
-import { BudgetCard, Purl, Plane, Spark, Till } from "./Art";
+import { CappedKey, KeyRim, Purl, Plane, Till } from "./Art";
 import { How } from "./How";
 import { MeshLand } from "./MeshLand";
 import { Settle } from "./Settle";
@@ -22,7 +22,7 @@ import "./landing.css";
 const APP = "#/overview";
 
 type MenuItem = { href: string; icon: IconName; title: string; text: string };
-type Menu = { label: string; items: MenuItem[]; feature?: { tag: string; title: string; text: string; href: string; art: ReactNode } };
+type Menu = { label: string; items: MenuItem[]; feature?: { title: string; text: string; href: string; art: ReactNode } };
 
 const MENUS: Menu[] = [
   {
@@ -35,7 +35,7 @@ const MENUS: Menu[] = [
       { href: "#reclaim", icon: "undo", title: "Reclaim", text: "Take back an expired session" },
       { href: "#help", icon: "wallet", title: "Pay with Klyro", text: "Opens with mainnet" },
     ],
-    feature: { tag: "The main idea", title: "Give out a key, not your wallet", text: "Each key has its own cap.", href: "#how", art: <BudgetCard /> },
+    feature: { title: "Give out a key, not your wallet", text: "Each key has its own cap.", href: "#how", art: <CappedKey /> },
   },
   {
     label: "Tools",
@@ -43,9 +43,9 @@ const MENUS: Menu[] = [
       { href: "#tools", icon: "code", title: "OpenCode", text: "Download a ready-made config" },
       { href: "#tools", icon: "chat", title: "Cline, Cursor, Continue", text: "Paste a base URL and key" },
       { href: "#tools", icon: "list", title: "Models and rates", text: "Prices stored on Solana" },
-      { href: "#/playground", icon: "spark", title: "Playground", text: "Chat with a model in the app" },
+      { href: "#/playground", icon: "chat", title: "Playground", text: "Chat with a model in the app" },
     ],
-    feature: { tag: "Free to try", title: "Test it with devnet money", text: "No card, no sign-up form.", href: "#/overview", art: <Till /> },
+    feature: { title: "Test it with devnet money", text: "No card, no sign-up form.", href: "#/overview", art: <Till /> },
   },
   {
     label: "Developers",
@@ -167,7 +167,6 @@ function Nav() {
                   </div>
                   {menu.feature ? (
                     <a className="mega-feature" href={menu.feature.href} onClick={() => show(null)}>
-                      <small>{menu.feature.tag}</small>
                       <b>{menu.feature.title}</b>
                       <span>{menu.feature.text}</span>
                       <span className="mega-art">{menu.feature.art}</span>
@@ -247,16 +246,15 @@ function Hero() {
           <Purl mood="happy" />
         </Talk>
         <Talk at="a6" below say="Set a cap. Solana rejects anything above it.">
-          <BudgetCard />
+          <CappedKey />
         </Talk>
-        <Spark color="#ffc93d" className="spark s1" />
-        <Spark className="spark s2" />
-        <Spark className="spark s3" />
+        <span className="art a6 key-front" aria-hidden>
+          <span className="art-in">
+            <KeyRim />
+          </span>
+        </span>
       </div>
       <div className="hero-copy">
-        <a className="news" href="#how">
-          <span>Live</span> Running on Solana devnet <Icon name="arrow" size={14} />
-        </a>
         <h1>
           <span className="line">
             <span>AI credits you</span>
@@ -276,22 +274,6 @@ function Hero() {
         </div>
       </div>
       <div className="stage">
-        <div className="stage-tag t1">
-          <Purl className="tag-face" />
-          <span>
-            <b>Cline’s budget</b>
-            <small>$5.00 cap, $3.20 left</small>
-          </span>
-        </div>
-        <div className="stage-tag t2">
-          <span className="tag-icon">
-            <Icon name="undo" size={16} />
-          </span>
-          <span>
-            <b>Session settled</b>
-            <small>$4.32 back in your vault</small>
-          </span>
-        </div>
         <KeysPhone className="dev-l" />
         <VaultPhone className="dev-c" />
         <ActivityPhone className="dev-r" />
@@ -394,28 +376,9 @@ function Tools() {
   );
 }
 
-/** Live rates from the deployment, passing by under the hero. */
-function Rates() {
-  const row = devnet.models.map((model) => (
-    <span key={model.alias}>
-      <Brand name={brandOf(model.alias)!} />
-      <b>{model.alias}</b> {rate(model.promptRate)} in, {rate(model.completionRate)} out
-    </span>
-  ));
-  return (
-    <div className="rates" aria-hidden>
-      <div className="rates-track">
-        {[0, 1, 2, 3].map((copy) => (
-          <div key={copy}>{row}</div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 const GUARDS = [
-  { title: "Withdrawals are yours", text: "Only the wallet that owns a vault can take money out of it." },
-  { title: "Caps that hold", text: "The program rejects any charge above the session’s cap." },
+  { title: "Withdrawals", text: "Only the wallet that owns a vault can take money out of it." },
+  { title: "Hard caps", text: "The program rejects any charge above the session’s cap." },
   { title: "Priced on-chain", text: "The relayer reports tokens. It never sets an amount." },
   { title: "Billed once", text: "Settling a session closes it, so it can’t be charged again." },
 ];
@@ -431,9 +394,6 @@ function Security() {
             {GUARDS.map((guard) => (
               <li key={guard.title}>
                 <b>
-                  <span>
-                    <Icon name="check" size={13} />
-                  </span>
                   {guard.title}
                 </b>
                 <p>{guard.text}</p>
@@ -458,11 +418,11 @@ function Security() {
   );
 }
 
-const EXTRAS: { icon: IconName; title: string; text: string }[] = [
-  { icon: "clock", title: "Sessions that end", text: "Pick any length from one minute to seven days." },
-  { icon: "key", title: "Revoke any key", text: "One signature and the key stops working." },
-  { icon: "list", title: "Every request, listed", text: "Model, tokens and cost. Prompts are never stored." },
-  { icon: "wallet", title: "USDC or USDT", text: "Each one gets its own vault." },
+const EXTRAS: { title: string; text: string }[] = [
+  { title: "Session length", text: "One minute to seven days, or no end date." },
+  { title: "Revoke any key", text: "One signature and the key stops working." },
+  { title: "Request log", text: "Model, tokens and cost. Prompts are never stored." },
+  { title: "USDC or USDT", text: "Each one gets its own vault." },
 ];
 
 const SNIPPETS = {
@@ -542,7 +502,6 @@ function Developers() {
         <ul className="extras">
           {EXTRAS.map((extra) => (
             <li key={extra.title}>
-              <Icon name={extra.icon} size={22} />
               <b>{extra.title}</b>
               <p>{extra.text}</p>
             </li>
@@ -584,16 +543,7 @@ function Help() {
   return (
     <section className="sec wrap help" id="help">
       <div>
-        <h2>Questions, answered.</h2>
-        <div className="ask">
-          <Purl mood="happy" className="ask-face" />
-          <div>
-            <b>The quickest answer</b>
-            <span>
-              <a href={APP}>Open Paymesh</a> and try it.
-            </span>
-          </div>
-        </div>
+        <h2>Questions</h2>
       </div>
       <div className="faq">
         {FAQ.map((entry, index) => (
@@ -662,7 +612,11 @@ function Footer() {
         </div>
         <div className="foot-end">
           <span>© 2026 Paymesh</span>
-          <span>Built on Solana</span>
+          <nav aria-label="Site">
+            <a href="#/status">Status</a>
+            <a href="#/terms">Terms</a>
+            <a href="#/privacy">Privacy</a>
+          </nav>
         </div>
       </div>
     </footer>
@@ -677,7 +631,6 @@ export function Landing() {
       <Nav />
       <main>
         <Hero />
-        <Rates />
         <How />
         <Settle />
         <Proofs />

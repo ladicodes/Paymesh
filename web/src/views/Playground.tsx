@@ -6,6 +6,7 @@ import { Icon } from "../components/icons";
 import { Action, FileChips, Message, useAutoGrow } from "../components/Message";
 import { Bars, Picker } from "../components/Picker";
 import { EmptyScene, Modal, PageHeader } from "../components/ui";
+import { Tick } from "../components/Tick";
 import { Water } from "../components/Water";
 import { branch, type Chat, chatCost, type ChatMessage, continued, costOf, loadChats, newChat, realTurns, saveChats, showVersion, titleFrom, toMarkdown, withVersions } from "../chats";
 import { deployment, modelAlias } from "../config";
@@ -17,8 +18,7 @@ import { errorMessage, formatUnits } from "../format";
 import { replaceCode } from "../markdown";
 import { DRAWING, persona } from "../persona";
 import { isPicture, keepPicture, loadPicture, PICTURE_ACCEPT, PICTURE_LIMITS, PICTURE_TOKENS, readPicture, sweepPictures, toSendable } from "../pictures";
-import { useSessionUsage } from "../hooks";
-import { Purl } from "../landing/Art";
+import { announceSpending, useSessionUsage } from "../hooks";
 import { type ChatPart, rememberedKey, streamChat } from "../relayer";
 import { isOpen, sessionName, useSessionLog } from "../session-log";
 import { useReadAloud } from "../speech";
@@ -223,6 +223,7 @@ export function Playground({ app }: { app: AppData }) {
         } else {
           finished = true;
           change((last) => ({ ...last, charge: event.charge, cut: event.cut }));
+          announceSpending();
         }
       }
     } catch (e) {
@@ -343,7 +344,6 @@ export function Playground({ app }: { app: AppData }) {
       <div className="page">
         <PageHeader title="Chat" subtitle="Talk to the models yourself, paid from a session." />
         <EmptyScene
-          holdsKey
           title={open ? "Chat needs a key" : "Open a session to chat"}
           text={open ? "Create one for an open session. It stays in this browser, and every reply shows what it cost." : "The session sets how much this chat can spend. You get the rest back."}
         >
@@ -416,7 +416,9 @@ export function Playground({ app }: { app: AppData }) {
             ) : (
               <span>Session #{String(session.data.sessionId)}</span>
             )}
-            <strong>{formatUnits(BigInt(left ?? cap), mint.decimals)}</strong>
+            <strong>
+              <Tick key={session.address} value={left ?? cap} format={(units) => formatUnits(BigInt(units), mint.decimals)} />
+            </strong>
             <span>{left === null ? `${mint.label} cap` : `${mint.label} left of ${formatUnits(BigInt(cap), mint.decimals, 2)}`}</span>
           </div>
           ) : null}
@@ -456,7 +458,7 @@ export function Playground({ app }: { app: AppData }) {
             </div>
             {messages.length > 0 ? (
               <span className="chat-cost">
-                This chat cost {formatUnits(BigInt(spent), mint.decimals)} {mint.label}
+                This chat cost <Tick key={active.id} value={spent} format={(units) => formatUnits(BigInt(units), mint.decimals)} /> {mint.label}
                 <Action icon="download" label="Download chat" disabled={streaming} onClick={download} />
               </span>
             ) : null}
@@ -471,7 +473,7 @@ export function Playground({ app }: { app: AppData }) {
             </p>
           ) : session && live.length === 0 ? (
             <p className="chat-test" role="status">
-              <Icon name="spark" size={18} />
+              <Icon name="chat" size={18} />
               <span>
                 <b>No model is answering right now.</b> Nothing is charged for messages that fail.
               </span>
@@ -489,7 +491,6 @@ export function Playground({ app }: { app: AppData }) {
           >
             {shown.length === 0 ? (
               <div className="chat-empty">
-                <Purl mood="happy" className="chat-face" />
                 <h2>What should {activeModel} do?</h2>
                 <p>Each reply shows exactly what it cost.</p>
                 <div className="suggestions">

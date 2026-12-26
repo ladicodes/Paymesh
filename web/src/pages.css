@@ -1,0 +1,16 @@
+/* Status, terms and privacy: plain pages that need no wallet */
+.page-plain { min-height: 100dvh; padding: 0 20px 80px; }
+.page-plain header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; max-width: 1180px; margin: 0 auto; padding: 18px 0; }
+.page-brand { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); font-size: 21px; font-weight: 600; letter-spacing: -.03em; text-decoration: none; } .page-brand .logo { color: var(--blue-ink); }
+.page-plain nav { display: flex; gap: 4px; margin-left: -14px; } .page-plain nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 22px; color: var(--ink-2); font-weight: 500; text-decoration: none; } .page-plain nav a:hover { color: var(--ink); } .page-plain nav a[aria-current] { background: var(--tile); color: var(--ink); }
+.page-plain main { max-width: 1180px; margin: 0 auto; padding-top: clamp(32px, 7vw, 88px); }
+.page-plain h1 { margin: 0; font-size: clamp(42px, 7vw, 88px); font-weight: 500; letter-spacing: -.055em; line-height: 1; text-wrap: balance; }
+.page-plain h2 { margin: 44px 0 10px; font-size: 24px; font-weight: 600; letter-spacing: -.03em; }
+.page-plain p, .page-plain main > ul:not([class]) { max-width: 68ch; margin: 0 0 12px; font-size: 17px; line-height: 1.6; } .page-plain main > ul:not([class]) { padding-left: 22px; } .page-plain main > ul:not([class]) li { margin-bottom: 8px; }
+.page-plain .page-meta { margin: 18px 0 36px; color: var(--ink-2); } .page-meta button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--blue-ink); font: inherit; font-weight: 500; cursor: pointer; } .page-meta button:disabled { color: var(--ink-2); cursor: default; }
+.status-lines, .status-models { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.status-lines li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 32px; padding: 22px 24px; border-radius: 26px; background: var(--tile); } .status-lines div { flex: 1 1 320px; } .status-lines strong { display: block; font-size: 20px; font-weight: 600; letter-spacing: -.02em; } .status-lines span { display: block; max-width: 60ch; margin-top: 4px; color: var(--ink-2); line-height: 1.45; }
+.status-models li { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 18px; border-radius: 18px; background: var(--tile); } .status-models span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.page-plain b.up { color: var(--up); } .page-plain b.down { color: var(--down); } .page-plain b { font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (min-width: 640px) { .status-models { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1000px) { .status-models { grid-template-columns: repeat(3, 1fr); } }

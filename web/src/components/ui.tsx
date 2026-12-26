@@ -2,7 +2,6 @@ import { type ReactNode, useCallback, useEffect, useState } from "react";
 
 import { explorerTx } from "../config";
 import { errorMessage } from "../format";
-import { Purl } from "../landing/Art";
 import { MeshLand } from "../landing/MeshLand";
 import { Icon } from "./icons";
 
@@ -48,11 +47,10 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 /** A page with nothing in it yet: says why, and what to do next. */
-export function EmptyScene({ title, text, holdsKey, children }: { title: string; text: string; holdsKey?: boolean; children: ReactNode }) {
+export function EmptyScene({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
     <section className="scene">
       <MeshLand horizon={0.42} coins="sides" />
-      <Purl mood="happy" holdsKey={holdsKey} className="scene-face" />
       <h2>{title}</h2>
       <p>{text}</p>
       <div className="scene-actions">{children}</div>

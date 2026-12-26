@@ -214,7 +214,6 @@ function LiveActivity({ app, sessions }: { app: AppData; sessions: SessionView[]
         <RowsSkeleton rows={6} label="Loading activity" />
       ) : !entries?.length ? (
         <div className="quiet-state">
-          <Purl mood="happy" className="quiet-face" />
           <strong>All quiet</strong>
           <p className="muted small">
             {tracked === 0 ? "Create a key in this browser and requests show up here as they happen." : "Point a tool at your key and requests appear here within seconds."}

@@ -20,6 +20,9 @@ const CLIENTS: Record<string, string> = {
   other: "API",
 };
 
+/** The name people know a tool by, from the short label the relayer keeps. */
+export const toolName = (client: string) => CLIENTS[client] ?? client;
+
 function ago(unixSecs: number, now: number): string {
   const secs = Math.max(0, now - unixSecs);
   if (secs < 10) return "just now";
@@ -44,7 +47,7 @@ export function ActivityList({ entries, mint, showSession = false }: { entries: 
     <ul className="activity">
       {entries.map((entry) => {
         const model = brandOf(entry.model);
-        const client = CLIENTS[entry.client] ?? entry.client;
+        const client = toolName(entry.client);
         const tool = brandOf(client);
         return (
         <li key={`${"session" in entry ? entry.session.address : ""}-${entry.id}`} className="activity-row">

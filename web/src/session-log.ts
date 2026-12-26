@@ -24,7 +24,8 @@ function seen(owner: string): Seen {
 
 export function noteSessions(owner: string, sessions: SessionView[]): void {
   const all = seen(owner);
-  const fresh = sessions.filter((session) => !all[session.address]);
+  // A top-up changes the cap of a session already noted.
+  const fresh = sessions.filter((session) => all[session.address]?.cap !== Number(session.data.reservedAmount));
   if (fresh.length === 0) return;
   for (const { address, data } of fresh) all[address] = { models: data.allowedModels.map(modelAlias), cap: Number(data.reservedAmount) };
   try {

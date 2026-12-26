@@ -4,7 +4,6 @@ import type { AppData } from "../context";
 import { formatUnits, parseAmount } from "../format";
 import { payWithKlyro } from "../klyro";
 import { checkTopUp, createTopUp, type TopUp } from "../relayer";
-import { Purl } from "../landing/Art";
 import { Icon } from "./icons";
 import { Choice, Modal, useRunner } from "./ui";
 
@@ -29,7 +28,6 @@ export function KlyroTopUp({ app, onClose, onDeposit }: { app: AppData; onClose:
     return (
       <Modal title="Add money with Klyro" onClose={onClose}>
         <div className="sheet-empty">
-          <Purl mood="happy" className="sheet-face" />
           <strong>Opens with mainnet</strong>
           <p className="muted">
             Klyro moves real USDC, and Paymesh still runs on test money. Once Paymesh is on mainnet you can pay here with your fingerprint or
@@ -71,7 +69,6 @@ export function KlyroTopUp({ app, onClose, onDeposit }: { app: AppData; onClose:
       {topUp ? (
         <>
           <div className="sheet-empty" role="status">
-            <Purl mood={topUp.status === "delivered" ? "happy" : "awake"} className="sheet-face" />
             <strong>{formatUnits(BigInt(topUp.amount), DECIMALS)} USDC</strong>
             <p className="muted">{PROGRESS[topUp.status]}</p>
           </div>

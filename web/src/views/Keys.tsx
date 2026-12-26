@@ -10,6 +10,8 @@ import { modelAlias, relayerUrl } from "../config";
 import { type AppData, isActive } from "../context";
 import { useSignedData } from "../hooks";
 import { formatUnits, shortAddress, keyLife } from "../format";
+import { download } from "../download";
+import { DroppedKey } from "../landing/Art";
 import { MeshLand } from "../landing/MeshLand";
 import { gsap, MOTION_OK, useGSAP } from "../motion";
 import { createKey, type KeyRecord, listKeys, rememberedKey, rememberKey, revokeKey, updateKey } from "../relayer";
@@ -30,15 +32,6 @@ function opencodeConfig(key: string, models: string[]): string {
     null,
     2,
   );
-}
-
-function download(filename: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
 }
 
 function CopyRow({ label, value, display }: { label: string; value: string; display?: string }) {
@@ -215,6 +208,7 @@ export function NewKeyModal({ app, session: initial, onClose }: { app: AppData; 
           <div className="new-key-side">
             <section className="pass">
               <MeshLand horizon={0.5} coins="right" />
+              {selected ? <DroppedKey cap={`$${formatUnits(selected.data.reservedAmount, app.mint.decimals, 2)}`} /> : null}
               <div>
                 <h3>{name}</h3>
                 {selected ? <span>{keyLife(selected.data.expiresAt)}</span> : null}
@@ -419,7 +413,6 @@ export function Keys({ app }: { app: AppData }) {
           </section>
         ) : (
           <EmptyScene
-            holdsKey
             title={active.length ? "Make a key for your tool" : "Open a session first"}
             text={active.length ? "You get the exact setup for OpenCode, Cline, Cursor and more, with the key filled in." : "Every key belongs to one session, so it always has a cap."}
           >

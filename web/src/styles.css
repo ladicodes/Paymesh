@@ -1,18 +1,18 @@
-/* Palette: royal to sky blues, indigo accent, navy ink, pale tiles, black buttons. */
+/* Palette: one flat blue, navy ink, pale tiles, black buttons, gold for money. No blends between blues. */
 :root {
   color-scheme: light;
   --bg: #fff; --card: #fff; --card-2: #f7f9ff; --tile: #eef1f8; --tile-2: #e0e6f3; --line: #dce1ee;
   --ink: #0b1230; --ink-2: #55607f; --ink-soft: #37415f; --ink-mute: #66708c; --ink-3: #7c87a3; --ghost: #b0bbd6;
   --night: #0b1230; --navy: #10162e; --mark: #0b1230; --limb: #0b1230;
   --btn: #0a0a0c; --btn-hover: #22242c; --btn-ink: #fff;
-  --sky: linear-gradient(180deg, #0a35c2, #1450e2 38%, #2f7cf8 66%, #7fbcff);
-  --sky-2: linear-gradient(170deg, #0a35c2, #1450e2 45%, #3a86fb);
+  --sky: #2f54eb;
+  --sky-2: #2f54eb;
   --blue: #2f54eb; --blue-2: #2445d6; --blue-soft: #e3eaff; --blue-ink: #2f54eb;
-  --water: #a5c4ff; --water-2: #c5e2ff; --fill: #8fb4ff; --fill-2: #bfe0ff;
+  --water: #b9c8ff; --water-2: #b9c8ff; --fill: #8fb4ff; --fill-2: #bfe0ff;
   --layer-1: #dce5ff; --layer-2: #c3d2ff; --layer-3: #a9beff;
   --track: #d3dbed; --thumb: #fff; --halo: #d3defb; --veil: rgb(255 255 255 / .7); --glass: rgb(255 255 255 / .86);
   --bone: #dde4f2; --bone-2: #f3f6fc;
-  --proof-1: linear-gradient(160deg, #bfe6ff, #6cc4ff); --proof-2: linear-gradient(160deg, #f4f7ff, #dce5ff);
+  --proof-1: var(--tile); --proof-2: var(--tile);
   --up: #0b7a3e; --up-soft: #dff4e7; --down: #b42318; --down-soft: #fde8e6;
   --warn: #744f00; --warn-soft: #fff6dc; --warn-line: #f0d48a;
   --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
@@ -25,20 +25,20 @@
   --ink: #eef2ff; --ink-2: #a6b2d6; --ink-soft: #ccd6f5; --ink-mute: #8693ba; --ink-3: #7e8bb3; --ghost: #56648f;
   --navy: #1a2446; --mark: #3b4d8c; --limb: #9dbbff;
   --btn: #fff; --btn-hover: #dbe5ff; --btn-ink: #0b1230;
-  --sky: linear-gradient(180deg, #050a22, #0a1b5a 38%, #1338a8 68%, #3d72de);
-  --sky-2: linear-gradient(170deg, #081446, #0e2b88 45%, #2356c6);
+  --sky: #14297a;
+  --sky-2: #14297a;
   --blue: #3257ea; --blue-2: #5578ff; --blue-soft: #22336f; --blue-ink: #9db8ff;
-  --water: #2c58cf; --water-2: #1d3c97; --fill: #3767e4; --fill-2: #23479f;
+  --water: #2b4bb8; --water-2: #2b4bb8; --fill: #3767e4; --fill-2: #23479f;
   --layer-1: #1f2d5c; --layer-2: #293b7c; --layer-3: #34499b;
   --track: #2d3a66; --thumb: #dbe5ff; --halo: #2c3d7e; --veil: rgb(12 19 46 / .5); --glass: rgb(17 25 53 / .84);
   --bone: #1a2445; --bone-2: #2a3866;
-  --proof-1: linear-gradient(160deg, #1d46b4, #10255f); --proof-2: linear-gradient(160deg, #1c2749, #111935);
+  --proof-1: var(--tile); --proof-2: var(--tile);
   --up: #6fdc9d; --up-soft: #133d2c; --down: #ff9d93; --down-soft: #4a1d20;
   --warn: #ffd98a; --warn-soft: #3a3016; --warn-line: #7d6526;
 }
 /* Black logos turn white, except on the badges that stay white */
 [data-theme="dark"] :is(.brand-opencode, .brand-cline, .brand-cursor, .brand-continue, .brand-openai, .brand-aider, .brand-grok, .brand-zai) { filter: invert(1); }
-[data-theme="dark"] :is(.tool > span, .arm b, .how-tool.on, .budget-ring) .brand { filter: none; }
+[data-theme="dark"] :is(.tool > span, .arm b, .how-tool.on) .brand { filter: none; }
 [data-theme="dark"] :is(.brand-deepseek, .brand-meta) { filter: brightness(1.45) saturate(.9); }
 [data-theme="dark"] .date :is(.brand) { filter: brightness(0) invert(1); }
 [data-theme="dark"] .phone { box-shadow: 0 0 0 1px #35447a; }

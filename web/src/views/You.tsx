@@ -5,7 +5,6 @@ import { Choice, CopyButton } from "../components/ui";
 import { cluster, deployment, explorerAddress, faucets } from "../config";
 import { type AppData, isActive } from "../context";
 import { formatUnits, shortAddress, timeLeft } from "../format";
-import { Purl } from "../landing/Art";
 import { MeshLand } from "../landing/MeshLand";
 import { rememberedKey } from "../relayer";
 import { type Mode, TransferModal } from "./Overview";
@@ -63,7 +62,6 @@ export function You({
     <div className="you">
       <section className="me">
         <MeshLand horizon={0.3} coins="right" />
-        <Purl mood="happy" className="me-face" />
         <div className="me-main">
           <p>
             Signed in with <b>{identity.label}</b>
