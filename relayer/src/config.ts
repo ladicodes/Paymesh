@@ -134,7 +134,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, record?: unknow
     dbPath: env.DB_PATH || env.TURSO_DATABASE_URL || "relayer.db",
     ...(env.TURSO_AUTH_TOKEN ? { dbAuthToken: env.TURSO_AUTH_TOKEN } : {}),
     models,
-    settleThresholdBps: int(env, "SETTLE_THRESHOLD_BPS", 8_000),
+    settleThresholdBps: int(env, "SETTLE_THRESHOLD_BPS", 9_500),
     settleBeforeExpirySecs: int(env, "SETTLE_BEFORE_EXPIRY_SECS", 600),
     settleIntervalSecs: int(env, "SETTLE_INTERVAL_SECS", 0),
     workerTickSecs: int(env, "WORKER_TICK_SECS", 15),

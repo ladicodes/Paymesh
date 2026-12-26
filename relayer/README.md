@@ -66,7 +66,7 @@ Errors use the OpenAI envelope `{ "error": { "message", "type", "code" } }`. Res
   or settle the same session. A hold left by a process that died lapses after 15 minutes.
 - Usage is written to the database before the response ends. An aborted stream bills what was delivered.
 - The worker submits raw token counts only. A session settles once: when closed, at
-  `SETTLE_THRESHOLD_BPS` of its cap, or within `SETTLE_BEFORE_EXPIRY_SECS` of expiry.
+  `SETTLE_THRESHOLD_BPS` of its cap (95% unless set), or within `SETTLE_BEFORE_EXPIRY_SECS` of expiry.
 
 ## Klyro top-ups
 

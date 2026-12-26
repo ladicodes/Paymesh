@@ -411,11 +411,11 @@ export class Store {
   }
 
   /** Newest first. */
-  async requestsFor(session: string, limit: number): Promise<RequestRecord[]> {
+  async requestsFor(session: string, limit: number, before: number | null = null): Promise<RequestRecord[]> {
     const rows = await this.all(
       `SELECT requests.*, api_keys.name AS key_name FROM requests LEFT JOIN api_keys ON api_keys.id = requests.key_id
-       WHERE requests.session_pubkey = ? ORDER BY requests.id DESC LIMIT ?`,
-      session, limit,
+       WHERE requests.session_pubkey = ? AND (? IS NULL OR requests.id < ?) ORDER BY requests.id DESC LIMIT ?`,
+      session, before, before, limit,
     );
     return rows.map((row) => ({
       id: Number(row.id),

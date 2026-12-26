@@ -67,7 +67,7 @@ export function infoRoutes(deps: Deps) {
   // Works after settlement too, so a tool can show what a finished session served.
   routes.get("/session/requests", async (c) => {
     const key = await verifyApiKey(deps.store, c.req.header("Authorization"));
-    return c.json(await activity(deps, key.sessionPubkey, c.req.query("limit")));
+    return c.json(await activity(deps, key.sessionPubkey, c.req.query("limit"), c.req.query("before")));
   });
 
   // Asks for settlement now and release the unused reservation. The key stops working.

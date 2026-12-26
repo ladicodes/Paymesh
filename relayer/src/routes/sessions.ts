@@ -56,7 +56,7 @@ export function sessionRoutes(deps: Deps) {
   routes.get("/:address/requests", async (c) => {
     const session = c.req.param("address");
     if (!(await deps.store.sessionsForOwner(c.get("wallet"))).includes(session)) throw notYours();
-    return c.json(await activity(deps, session, c.req.query("limit")));
+    return c.json(await activity(deps, session, c.req.query("limit"), c.req.query("before")));
   });
 
   routes.post("/:address/close", async (c) => {

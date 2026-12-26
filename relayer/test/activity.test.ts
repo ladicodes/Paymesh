@@ -65,6 +65,23 @@ test("the limit is bounded", async () => {
   }
 });
 
+test("older requests are read page by page", async () => {
+  const { app, key } = await setup();
+  for (let i = 0; i < 5; i++) await chat(app, key, "deepseek-v3");
+  const read = async (query: string) => {
+    const response = await app.request(`/v1/session/requests?${query}`, { headers: { Authorization: `Bearer ${key}` } });
+    return { status: response.status, ids: (((await response.json()) as any).data ?? []).map((entry: any) => entry.id) as number[] };
+  };
+  const all = (await read("limit=50")).ids;
+  assert.equal(all.length, 5);
+  const first = (await read("limit=2")).ids;
+  const second = (await read(`limit=2&before=${first.at(-1)}`)).ids;
+  const third = (await read(`limit=2&before=${second.at(-1)}`)).ids;
+  assert.deepEqual([...first, ...second, ...third], all);
+  assert.deepEqual((await read(`before=${all.at(-1)}`)).ids, []);
+  for (const before of ["0", "x", "1.5"]) assert.equal((await read(`before=${before}`)).status, 400);
+});
+
 test("the owner can read a session's activity with a wallet signature; other wallets cannot", async () => {
   const { app, key, alice, session } = await setup();
   await chat(app, key, "deepseek-v3");
