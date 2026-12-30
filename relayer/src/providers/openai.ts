@@ -31,6 +31,40 @@ export async function connect(fetchImpl: typeof fetch, url: string, init: Reques
   }
 }
 
+/** Events of an SSE body. A last line without a newline counts if it is whole, and is dropped if it was cut off. */
+async function* sseEvents(body: ReadableStream<Uint8Array>): AsyncIterable<any> {
+  const dataOf = (line: string) => (line.startsWith("data:") ? line.slice(5).trim() : "");
+  let buffer = "";
+  const decoder = new TextDecoder();
+  for await (const bytes of body) {
+    buffer += decoder.decode(bytes, { stream: true });
+    const lines = buffer.split("\n");
+    buffer = lines.pop() ?? "";
+    for (const line of lines) {
+      const data = dataOf(line);
+      if (data && data !== "[DONE]") yield JSON.parse(data);
+    }
+  }
+  const last = dataOf(buffer);
+  if (!last || last === "[DONE]") return;
+  let event: unknown;
+  try {
+    event = JSON.parse(last);
+  } catch {
+    return;
+  }
+  yield event;
+}
+
+/** Throws if an event says the reply failed: once a stream has begun, a provider can no longer change its 200 status. */
+function throwIfFailed(event: any): void {
+  if (!event.error && event.choices?.[0]?.finish_reason !== "error") return;
+  // Code only: the provider's message can echo request content.
+  const code = event.error?.code;
+  if (Number.isInteger(code) && code >= 400 && code <= 599) throw new UpstreamStatusError(code);
+  throw new Error("upstream failed during the stream");
+}
+
 // Any OpenAI-compatible upstream (DeepSeek, Together, Groq, vLLM, ...).
 export class OpenAICompatibleProvider implements Provider {
   readonly id = "openai-compatible";
@@ -75,47 +109,38 @@ export class OpenAICompatibleProvider implements Provider {
 
     let usage: Usage | null = null;
     let completionChars = 0;
-    let buffer = "";
-    const decoder = new TextDecoder();
-    for await (const bytes of response.body) {
-      buffer += decoder.decode(bytes, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        const data = line.startsWith("data:") ? line.slice(5).trim() : "";
-        if (!data || data === "[DONE]") continue;
-        const event = JSON.parse(data);
-        const delta = event.choices?.[0]?.delta;
-        const content = delta?.content;
-        if (typeof content === "string" && content) {
-          completionChars += content.length;
-          yield { type: "delta", content };
-        }
-        for (const image of Array.isArray(delta?.images) ? delta.images : []) {
-          const url = image?.image_url?.url;
-          if (typeof url === "string" && url.startsWith("data:image/")) yield { type: "image", url };
-        }
-        for (const call of Array.isArray(delta?.tool_calls) ? delta.tool_calls : []) {
-          if (!Number.isInteger(call?.index)) continue;
-          const name = typeof call.function?.name === "string" ? call.function.name : undefined;
-          const args = typeof call.function?.arguments === "string" ? call.function.arguments : undefined;
-          completionChars += (name?.length ?? 0) + (args?.length ?? 0);
-          yield {
-            type: "tool_call",
-            delta: {
-              index: call.index,
-              ...(typeof call.id === "string" ? { id: call.id } : {}),
-              ...(name !== undefined ? { name } : {}),
-              ...(args !== undefined ? { arguments: args } : {}),
-            },
-          };
-        }
-        if (event.usage) {
-          usage = {
-            promptTokens: Number(event.usage.prompt_tokens),
-            completionTokens: Number(event.usage.completion_tokens),
-          };
-        }
+    for await (const event of sseEvents(response.body)) {
+      throwIfFailed(event);
+      const delta = event.choices?.[0]?.delta;
+      const content = delta?.content;
+      if (typeof content === "string" && content) {
+        completionChars += content.length;
+        yield { type: "delta", content };
+      }
+      for (const image of Array.isArray(delta?.images) ? delta.images : []) {
+        const url = image?.image_url?.url;
+        if (typeof url === "string" && url.startsWith("data:image/")) yield { type: "image", url };
+      }
+      for (const call of Array.isArray(delta?.tool_calls) ? delta.tool_calls : []) {
+        if (!Number.isInteger(call?.index)) continue;
+        const name = typeof call.function?.name === "string" ? call.function.name : undefined;
+        const args = typeof call.function?.arguments === "string" ? call.function.arguments : undefined;
+        completionChars += (name?.length ?? 0) + (args?.length ?? 0);
+        yield {
+          type: "tool_call",
+          delta: {
+            index: call.index,
+            ...(typeof call.id === "string" ? { id: call.id } : {}),
+            ...(name !== undefined ? { name } : {}),
+            ...(args !== undefined ? { arguments: args } : {}),
+          },
+        };
+      }
+      if (event.usage) {
+        usage = {
+          promptTokens: Number(event.usage.prompt_tokens),
+          completionTokens: Number(event.usage.completion_tokens),
+        };
       }
     }
     // Upstreams that omit usage fall back to our estimate.
