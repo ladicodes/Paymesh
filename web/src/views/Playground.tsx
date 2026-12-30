@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Brand, brandOf } from "../components/Brand";
 import { ChatHistory } from "../components/ChatHistory";
 import { Icon } from "../components/icons";
 import { Action, FileChips, Message, useAutoGrow } from "../components/Message";
+import { ModelTabs } from "../components/ModelTabs";
 import { Bars, Picker } from "../components/Picker";
 import { EmptyScene, Modal, PageHeader } from "../components/ui";
 import { Tick } from "../components/Tick";
@@ -87,7 +87,6 @@ export function Playground({ app }: { app: AppData }) {
   const [reading, setReading] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [adding, setAdding] = useState(false);
-  const shownModel = useRef<HTMLButtonElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   const speech = useReadAloud((text) => app.notify({ kind: "error", text }));
 
@@ -114,9 +113,6 @@ export function Playground({ app }: { app: AppData }) {
 
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => void sweepPictures(), []);
-  useEffect(() => {
-    shownModel.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [activeModel]);
 
   useEffect(() => {
     if (!streaming) saveChats(owner, chats);
@@ -446,16 +442,7 @@ export function Playground({ app }: { app: AppData }) {
                 From {sessionName(log, active.session!)}
               </p>
             ) : null}
-            <div className="chat-models" role="group" aria-label="Model" hidden={locked || aliases.length === 0}>
-              {aliases.map((alias) => {
-                const brand = brandOf(alias);
-                return (
-                  <button key={alias} aria-pressed={alias === activeModel} ref={alias === activeModel ? shownModel : null} onClick={() => setModel(alias)}>
-                    {brand ? <Brand name={brand} size={20} /> : null} {alias}
-                  </button>
-                );
-              })}
-            </div>
+            <ModelTabs models={aliases} value={activeModel} hidden={locked || aliases.length === 0} onChange={setModel} />
             {messages.length > 0 ? (
               <span className="chat-cost">
                 This chat cost <Tick key={active.id} value={spent} format={(units) => formatUnits(BigInt(units), mint.decimals)} /> {mint.label}

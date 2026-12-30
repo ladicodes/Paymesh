@@ -498,7 +498,7 @@ export function Sessions({ app }: { app: AppData }) {
       />
       {sessions.length === 0 ? (
         <EmptyScene
-          title={free > 0n ? "Lock your first budget" : "Your vault is empty"}
+          title={free === 0n ? "Your vault is empty" : vault.sessionCounter > 0n ? "Lock a new budget" : "Lock your first budget"}
           text={free > 0n ? "Pick a cap, the models and an end date. A tool can spend up to the cap and no further." : "A session locks money from your vault, so deposit some first."}
         >
           {free > 0n ? (

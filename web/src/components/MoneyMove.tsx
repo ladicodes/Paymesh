@@ -99,7 +99,7 @@ export function MoneyMove({ moment, mint, onDone }: { moment: Moment; mint: Mint
           ? `${money(amount)} ${mint.label} locked for ${names}`
           : moment.dry
             ? `${names} used its cap, so its key has stopped`
-            : `${money(amount)} ${mint.label} came back unspent`}
+            : `${formatUnits(moment.amount, mint.decimals)} ${mint.label} came back unspent`}
       </p>
     </div>
   );
