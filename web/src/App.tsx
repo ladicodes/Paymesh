@@ -17,6 +17,7 @@ import { demoIdentity, forgetDemoKey, forgetKlyro, type Identity, storedDemoKey,
 import { health, type Health } from "./relayer";
 import { type Moment, momentBetween, type Snapshot } from "./moment";
 import { noteSessions } from "./session-log";
+import { noteProgress } from "./steps";
 import { gsap, MOTION_OK, useGSAP } from "./motion";
 import "./app.css";
 import { Activity } from "./views/Activity";
@@ -161,6 +162,7 @@ export function App() {
       } else if (lastLook.current) {
         lastLook.current = { ...lastLook.current, balance: view.balance };
       }
+      noteProgress(identity.address, view);
       setVault(view);
       setLoadError(null);
       setFailures(0);

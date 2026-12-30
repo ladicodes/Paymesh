@@ -107,7 +107,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, record?: unknow
     }
   }
   const hasProviders = Object.keys(providers).length > 0;
-  const rpcUrl = validateUrl(env.RPC_URL ?? RPC_URLS[cluster], "RPC_URL");
+  const rpcUrl = validateUrl(env.RPC_URL?.trim() || RPC_URLS[cluster], "RPC_URL");
   // The mock provider bills real sessions for canned replies, so it is opt-in off the local chain.
   if (!hasProviders && cluster !== "localnet" && env.ALLOW_MOCK_PROVIDER !== "1") {
     throw new ConfigurationError("no upstream provider configured: set PROVIDERS_FILE or UPSTREAM_*, or ALLOW_MOCK_PROVIDER=1");

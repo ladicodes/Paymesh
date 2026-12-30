@@ -11,6 +11,7 @@ import { formatUnits, parseAmount, timeLeft } from "../format";
 import { useActivityFeed, useSessionUsage } from "../hooks";
 import { rpc } from "../identity";
 import { rememberedKey } from "../relayer";
+import { doneSteps, noteSteps } from "../steps";
 import { deposit, moveOldVault, withdraw } from "../tx";
 import { type OldVault, readOldVault, type SessionView } from "../chain";
 import { Purl } from "../landing/Art";
@@ -244,11 +245,17 @@ export function Overview({ app }: { app: AppData }) {
   const [opening, setOpening] = useState<string | null>(null);
   const [klyro, setKlyro] = useState(false);
   const { entries } = useActivityFeed(active, 1);
+  // An external tool's request shows only here. Checked against the wallet, as another one's feed can linger while switching.
+  const requested = entries?.some((entry) => entry.session.data.beneficiary === identity.address) ?? false;
+  useEffect(() => {
+    if (requested) noteSteps(identity.address, ["request"]);
+  }, [requested, identity.address]);
+  const kept = doneSteps(identity.address);
   const steps = [
-    { done: funded, title: "Fund your vault", text: "Only your wallet can take it out", onClick: () => setTransfer("deposit") },
-    { done: active.length > 0, title: "Open a session", text: "Lock a cap for the models you want", onClick: () => (funded ? setOpening("5") : setTransfer("deposit")) },
-    { done: hasKey, title: "Create an API key", text: "It can spend that cap and nothing else", onClick: () => go("keys") },
-    { done: (entries?.length ?? 0) > 0, title: "Send a first request", text: "From the chat here, or your own tool", onClick: () => go(hasKey ? "playground" : "keys") },
+    { done: kept.has("fund") || funded, title: "Fund your vault", text: "Only your wallet can take it out", onClick: () => setTransfer("deposit") },
+    { done: kept.has("session") || vault.sessionCounter > 0n, title: "Open a session", text: "Lock a cap for the models you want", onClick: () => (funded ? setOpening("5") : setTransfer("deposit")) },
+    { done: kept.has("key") || hasKey, title: "Create an API key", text: "It can spend that cap and nothing else", onClick: () => go("keys") },
+    { done: kept.has("request") || requested, title: "Send a first request", text: "From the chat here, or your own tool", onClick: () => go(hasKey ? "playground" : "keys") },
   ];
   const nextStep = steps.findIndex((step) => !step.done);
 

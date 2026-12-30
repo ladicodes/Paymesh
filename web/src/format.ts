@@ -67,6 +67,7 @@ const RELAYER_ERRORS: Record<string, string> = {
   pictures_not_supported: "That model can't see pictures. Pick one that can.",
   prompt_too_long: "This chat is too long for that model. Start a new chat or pick another model.",
   rate_limit_exceeded: "Too many requests at once. Wait a moment and try again.",
+  not_configured: "Paymesh's relayer is offline right now. Money in your vault is safe, and you can still withdraw what isn't locked in a session.",
   chain_unavailable: "Solana is busy right now, so nothing was charged. Try again in a few seconds.",
   invalid_api_key: "This API key no longer works. Create a new one.",
   key_revoked: "This API key was revoked. Create a new one.",

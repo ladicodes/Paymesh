@@ -22,6 +22,9 @@ function seen(owner: string): Seen {
   }
 }
 
+/** Addresses of the sessions this browser has seen the wallet open. */
+export const knownSessions = (owner: string): string[] => Object.keys(seen(owner));
+
 export function noteSessions(owner: string, sessions: SessionView[]): void {
   const all = seen(owner);
   // A top-up changes the cap of a session already noted.

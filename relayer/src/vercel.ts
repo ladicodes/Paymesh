@@ -17,9 +17,14 @@ const ROUNDS_SECS = 60;
 setDefaultAutoSelectFamilyAttemptTimeout(2_000);
 
 async function start() {
-  const config = loadConfig(process.env, deployment);
+  // DB_PATH is for the local server. One copied here along with the other variables must not replace the Turso database.
+  const config = loadConfig({ ...process.env, DB_PATH: undefined }, deployment);
+  const missing = ["TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN"].filter((name) => !process.env[name]?.trim());
+  if (missing.length > 0) {
+    throw new ConfigurationError(`${missing.join(" and ")} must be set: functions have no disk to keep a database on`);
+  }
   if (!/^(libsql|https):\/\//.test(config.dbPath)) {
-    throw new ConfigurationError("TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be set: functions have no disk to keep a database on");
+    throw new ConfigurationError("TURSO_DATABASE_URL must be a libsql:// or https:// address");
   }
   const relayer = await createRelayer(config, waitUntil);
   const { deps, store, worker, topUps, status } = relayer;
